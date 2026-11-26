@@ -9,6 +9,7 @@ import '../services/safety.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
+import '../widgets/wellness_recommendation_card.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -608,6 +609,11 @@ class _HomePageState extends State<HomePage> {
           subtitle: 'Review your emotional patterns.',
           onTap: () => router.go(KPage.moodHistory),
         ),
+
+        // Personalized Wellness Recommendations
+        const SizedBox(height: 12),
+        const WellnessRecommendationCard(),
+
         const SizedBox(height: 15),
         _buildProfileCard(p),
         const SizedBox(height: 10),

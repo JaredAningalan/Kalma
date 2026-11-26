@@ -25,6 +25,11 @@ class WellnessService {
   CollectionReference<Map<String, dynamic>> get _journal =>
       _firestore.collection('users').doc(_userId).collection('journal_entries');
 
+  CollectionReference<Map<String, dynamic>> get _trustedContacts =>
+      _firestore.collection('users').doc(_userId).collection('trusted_contacts');
+
+  // MOOD RECORDS
+
   Future<void> saveMood({
     required String mood,
     required int intensity,
@@ -41,6 +46,19 @@ class WellnessService {
   Stream<QuerySnapshot<Map<String, dynamic>>> moodHistory() {
     return _moods.orderBy('createdAt', descending: true).snapshots();
   }
+
+  Future<QueryDocumentSnapshot<Map<String, dynamic>>?> latestMood() async {
+    final result = await _moods
+        .orderBy('createdAt', descending: true)
+        .limit(1)
+        .get();
+
+    if (result.docs.isEmpty) return null;
+
+    return result.docs.first;
+  }
+
+  // JOURNAL ENTRIES
 
   Future<void> saveJournalEntry({
     required String title,
@@ -72,5 +90,53 @@ class WellnessService {
 
   Future<void> deleteJournalEntry(String entryId) async {
     await _journal.doc(entryId).delete();
+  }
+
+  // TRUSTED CONTACTS
+
+  Future<void> addTrustedContact({
+    required String name,
+    required String phone,
+    String relationship = '',
+  }) async {
+    if (name.trim().isEmpty || phone.trim().isEmpty) {
+      throw ArgumentError('Name and phone number are required.');
+    }
+
+    await _trustedContacts.add({
+      'name': name.trim(),
+      'phone': phone.trim(),
+      'relationship': relationship.trim(),
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> trustedContacts() {
+    return _trustedContacts
+        .orderBy('createdAt', descending: true)
+        .snapshots();
+  }
+
+  Future<void> updateTrustedContact({
+    required String contactId,
+    required String name,
+    required String phone,
+    String relationship = '',
+  }) async {
+    if (name.trim().isEmpty || phone.trim().isEmpty) {
+      throw ArgumentError('Name and phone number are required.');
+    }
+
+    await _trustedContacts.doc(contactId).update({
+      'name': name.trim(),
+      'phone': phone.trim(),
+      'relationship': relationship.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> deleteTrustedContact(String contactId) async {
+    await _trustedContacts.doc(contactId).delete();
   }
 }

@@ -43,7 +43,7 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
       await WellnessService.instance.saveMood(
         mood: _selectedMood!,
         intensity: _intensity,
-        note: _noteController.text,
+        note: _noteController.text.trim(),
       );
 
       if (!mounted) return;
@@ -62,6 +62,154 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
         setState(() => _saving = false);
       }
     }
+  }
+
+  Widget _buildMoodGrid(KPalette colors) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: _moods.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        mainAxisExtent: 96,
+      ),
+      itemBuilder: (context, index) {
+        final mood = _moods[index];
+        final name = mood['name'] as String;
+        final emoji = mood['emoji'] as String;
+        final selected = _selectedMood == name;
+
+        return Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: _saving
+                ? null
+                : () {
+                    setState(() => _selectedMood = name);
+                  },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 5,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: selected ? colors.soft : colors.sf,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: selected ? colors.pr : colors.ln,
+                  width: selected ? 2 : 1,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    emoji,
+                    style: const TextStyle(fontSize: 27),
+                  ),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: colors.ink,
+                        fontSize: 15,
+                        fontWeight: selected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildIntensitySection(KPalette colors) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const CardTitle('How intense is this feeling?'),
+        const SizedBox(height: 5),
+        Text(
+          'Intensity: $_intensity out of 5',
+          style: TextStyle(
+            color: colors.ink,
+            fontSize: 14,
+          ),
+        ),
+        Slider(
+          value: _intensity.toDouble(),
+          min: 1,
+          max: 5,
+          divisions: 4,
+          label: '$_intensity',
+          onChanged: _saving
+              ? null
+              : (value) {
+                  setState(() => _intensity = value.round());
+                },
+        ),
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('A little'),
+            Text('Very intense'),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNoteSection(KPalette colors) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const CardTitle('Add a note (optional)'),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _noteController,
+          enabled: !_saving,
+          minLines: 4,
+          maxLines: 4,
+          maxLength: 500,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            hintText: 'What might be influencing how you feel?',
+            filled: true,
+            fillColor: colors.sf,
+            contentPadding: const EdgeInsets.all(14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: colors.ln),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(
+                color: colors.pr,
+                width: 1.5,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -97,124 +245,67 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
             ),
           ],
         ),
+
         const SizedBox(height: 16),
+
         const H1('How are you feeling today?'),
+
         const SizedBox(height: 8),
+
         const Sub(
           'Take a moment to check in with yourself. '
           'There are no right or wrong feelings.',
         ),
-        const SizedBox(height: 24),
-        const CardTitle('Choose your mood'),
-        const SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _moods.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 1.15,
-          ),
-          itemBuilder: (context, index) {
-            final mood = _moods[index];
-            final name = mood['name'] as String;
-            final emoji = mood['emoji'] as String;
-            final selected = _selectedMood == name;
 
-            return InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () {
-                setState(() => _selectedMood = name);
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: selected ? colors.soft : colors.sf,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: selected ? colors.pr : colors.ln,
-                    width: selected ? 2 : 1,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      emoji,
-                      style: const TextStyle(fontSize: 27),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      name,
-                      style: TextStyle(
-                        color: colors.ink,
-                        fontWeight:
-                            selected ? FontWeight.bold : FontWeight.normal,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 28),
-        const CardTitle('How intense is this feeling?'),
-        const SizedBox(height: 4),
-        Text(
-          'Intensity: $_intensity out of 5',
-          style: TextStyle(color: colors.ink),
-        ),
-        Slider(
-          value: _intensity.toDouble(),
-          min: 1,
-          max: 5,
-          divisions: 4,
-          label: '$_intensity',
-          onChanged: (value) {
-            setState(() => _intensity = value.round());
-          },
-        ),
-        const Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('A little'),
-            Text('Very intense'),
-          ],
-        ),
         const SizedBox(height: 24),
-        const CardTitle('Add a note (optional)'),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _noteController,
-          maxLines: 4,
-          maxLength: 500,
-          decoration: InputDecoration(
-            hintText: 'What might be influencing how you feel?',
-            filled: true,
-            fillColor: colors.sf,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
+
+        const CardTitle('Choose your mood'),
+
+        const SizedBox(height: 12),
+
+        _buildMoodGrid(colors),
+
+        const SizedBox(height: 28),
+
+        _buildIntensitySection(colors),
+
+        const SizedBox(height: 24),
+
+        _buildNoteSection(colors),
+
         const SizedBox(height: 20),
+
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
             onPressed: _saving ? null : _saveMood,
-            child: Text(
-              _saving ? 'Saving...' : 'Save Mood Check-in',
+            style: ElevatedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
             ),
+            child: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Text('Save Mood Check-in'),
           ),
         ),
+
         const SizedBox(height: 12),
+
         const Center(
           child: Note(
             'Your entries are private to your account.',
           ),
         ),
+
+        const SizedBox(height: 12),
       ],
     );
   }
