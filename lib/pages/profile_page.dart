@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/auth_service.dart';
+import '../services/memory_service.dart';
+import '../services/sound_service.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
 
@@ -16,6 +20,7 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool notificationsEnabled = true;
+  bool memoryEnabled = false;
 
   Future<String>? _usernameFuture;
   Future<String>? _phoneNumberFuture;
@@ -54,6 +59,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
       setState(() {
         notificationsEnabled = prefs.getBool('kalma.notifications') ?? true;
+        memoryEnabled = prefs.getBool(MemoryService.enabledKey) ?? false;
       });
     } catch (_) {
       // Keep default values if loading fails.
@@ -75,6 +81,33 @@ class _ProfilePageState extends State<ProfilePage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
+  }
+
+  Future<void> _testMicrophone() async {
+    final sound = SoundService();
+    final started = await sound.start();
+
+    if (!started) {
+      await sound.dispose();
+      _message(
+        'Kalma cannot open the microphone. Check its microphone permission '
+        'in your phone settings.',
+      );
+      return;
+    }
+
+    if (!mounted) {
+      await sound.dispose();
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _MicTestDialog(sound: sound),
+    );
+
+    await sound.dispose();
   }
 
   Future<void> _editProfile() async {
@@ -260,6 +293,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (finalConfirm == true && mounted) {
       try {
+        await MemoryService.instance.clear();
+
         await AuthService.instance.deleteAccount(password);
 
         if (!mounted) return;
@@ -445,6 +480,41 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.psychology_outlined),
+            title: const Text('Remember our conversations'),
+            subtitle: const Text(
+              'Kalma keeps a short memory of your chats on this device. '
+              'Turning this off deletes it.',
+            ),
+            value: memoryEnabled,
+            onChanged: (value) async {
+              setState(() => memoryEnabled = value);
+              try {
+                await MemoryService.instance.setEnabled(value);
+                _message(
+                  value
+                      ? 'Kalma will remember your next conversations.'
+                      : 'Memory is off and has been cleared.',
+                );
+              } catch (_) {
+                if (mounted) setState(() => memoryEnabled = !value);
+                _message('Unable to change this setting. Please try again.');
+              }
+            },
+          ),
+          if (memoryEnabled)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.delete_sweep_outlined),
+              title: const Text("Clear Kalma's memory"),
+              subtitle: const Text('Forget past conversations now'),
+              onTap: () async {
+                await MemoryService.instance.clear();
+                _message('Kalma has forgotten your past conversations.');
+              },
+            ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.dark_mode_outlined),
             title: const Text('Dark Mode'),
             subtitle: Text(
@@ -476,6 +546,14 @@ class _ProfilePageState extends State<ProfilePage> {
             trailing: const Icon(Icons.chevron_right),
             onTap: _openSupport,
           ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.mic_none_rounded),
+            title: const Text('Test microphone'),
+            subtitle: const Text('Check that Kalma can hear you'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _testMicrophone,
+          ),
           const SizedBox(height: 20),
           OutlinedButton.icon(
             onPressed: _logout,
@@ -496,6 +574,79 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
+class _MicTestDialog extends StatefulWidget {
+  final SoundService sound;
+
+  const _MicTestDialog({required this.sound});
+
+  @override
+  State<_MicTestDialog> createState() => _MicTestDialogState();
+}
+
+class _MicTestDialogState extends State<_MicTestDialog> {
+  static const int _totalTenths = 60;
+
+  Timer? _timer;
+  int _tick = 0;
+  double _level = 0;
+  double _peak = 0;
+
+  bool get _done => _tick >= _totalTenths;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 100), (t) {
+      if (!mounted) return;
+      setState(() {
+        _tick++;
+        _level = widget.sound.level;
+        if (_level > _peak) _peak = _level;
+      });
+      if (_tick >= _totalTenths) t.cancel();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final heard = _peak >= 0.12;
+
+    final message = !_done
+        ? 'Say a few words out loud…'
+        : heard
+            ? 'Your microphone works. Kalma can pick up sound.'
+            : 'No sound detected. The microphone may be blocked, muted, or '
+                'in use by another app or by screen mirroring.';
+
+    return AlertDialog(
+      title: const Text('Microphone test'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message),
+          const SizedBox(height: 16),
+          LinearProgressIndicator(value: _level.clamp(0.0, 1.0).toDouble()),
+          const SizedBox(height: 8),
+          if (!_done)
+            Text('${((_totalTenths - _tick) / 10).ceil()} s left'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(_done ? 'Close' : 'Cancel'),
+        ),
+      ],
+    );
+  }
+}
 
 /// Owns its controllers for the entire lifetime of the Edit Profile dialog.
 /// This prevents controllers from being disposed while the route's closing

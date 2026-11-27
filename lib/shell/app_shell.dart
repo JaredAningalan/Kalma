@@ -281,9 +281,14 @@ class _AppShellState extends State<AppShell> {
                                 children: [
                                   if (showOrb) ...[
                                     const SizedBox(height: 8),
-                                    const OrbStage(size: 240),
-                                    const SizedBox(height: 4),
-                                    const _OrbLabel(),
+                                    OrbStage(
+                                      size: page == KPage.home ? 210 : 240,
+                                    ),
+                                    // Home shows the orb's chat cloud instead.
+                                    if (page != KPage.home) ...[
+                                      const SizedBox(height: 4),
+                                      const _OrbLabel(),
+                                    ],
                                     const SizedBox(height: 12),
                                   ],
                                   AnimatedSwitcher(

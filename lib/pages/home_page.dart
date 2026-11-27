@@ -1,15 +1,24 @@
-import 'dart:async';
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:speech_to_text/speech_to_text.dart' as stt;
 
-import '../orb/orb_controller.dart';
-import '../orb/orb_modes.dart';
-import '../services/safety.dart';
+import '../services/ai_service.dart';
+import '../services/orb_message_service.dart';
+import '../services/wellness_service.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
-import '../widgets/common.dart';
 import '../widgets/wellness_recommendation_card.dart';
+
+const Map<String, String> _moodEmoji = {
+  'happy': '😊',
+  'calm': '😌',
+  'grateful': '🥰',
+  'okay': '🙂',
+  'anxious': '😟',
+  'sad': '😢',
+  'angry': '😠',
+  'overwhelmed': '😣',
+  'tired': '😴',
+};
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -19,357 +28,308 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final _orb = OrbController.instance;
-  final _speech = stt.SpeechToText();
-  final _text = TextEditingController();
+  bool _moodLoaded = false;
+  String? _mood;
+  int _intensity = 3;
+  bool _checkedInToday = false;
 
-  Timer? _timer;
+  bool _suggestionsOpen = false;
 
-  bool _listening = false;
-  bool _speechAvailable = false;
-  bool _useText = false;
-  bool _hasInput = false;
-  bool _hold = false;
+  String? _aiLine;
 
   @override
   void initState() {
     super.initState();
-
-    _timer = Timer.periodic(
-      const Duration(milliseconds: 50),
-      (_) => _animateOrb(),
-    );
+    _loadLatestMood();
   }
 
-  void _animateOrb() {
-    final target = _listening
-        ? 0.30
-        : _hold
-            ? 0.65
-            : 0.0;
-
-    _orb.amp += (target - _orb.amp) * 0.25;
-  }
-
-  void _stopListeningState() {
-    if (!mounted) return;
-
-    setState(() {
-      _listening = false;
-    });
-
-    _orb.amp = 0;
-    _orb.setMode(OrbMode.idle);
-  }
-
-  Future<void> _toggleListening() async {
-    if (_listening) {
-      await _speech.stop();
-      _stopListeningState();
-      return;
-    }
-
+  Future<void> _loadLatestMood() async {
     try {
-      _speechAvailable = await _speech.initialize(
-        onStatus: (status) {
-          if (status == 'done' || status == 'notListening') {
-            _stopListeningState();
-          }
-        },
-        onError: (error) {
-          _stopListeningState();
-
-          if (mounted) {
-            showToast(
-              context,
-              'Speech recognition error. Please try again.',
-            );
-          }
-        },
-      );
+      final doc = await WellnessService.instance.latestMood();
 
       if (!mounted) return;
 
-      if (!_speechAvailable) {
-        showToast(
-          context,
-          'Speech recognition is unavailable. Check microphone permission.',
-        );
+      if (doc == null) {
+        setState(() => _moodLoaded = true);
+        _loadAiLine();
         return;
       }
 
-      setState(() {
-        _useText = false;
-        _listening = true;
-      });
+      final data = doc.data();
+      final created = data['createdAt'];
+      final now = DateTime.now();
 
-      _orb.setMode(OrbMode.listen);
+      var today = false;
 
-      await _speech.listen(
-        listenFor: const Duration(minutes: 2),
-        pauseFor: const Duration(seconds: 10),
-        partialResults: true,
-        cancelOnError: false,
-        listenOptions: stt.SpeechListenOptions(
-          listenMode: stt.ListenMode.dictation,
-        ),
-        onResult: (result) {
-          if (!mounted) return;
-
-          final words = result.recognizedWords.trim();
-
-          setState(() {
-            _text.value = TextEditingValue(
-              text: words,
-              selection: TextSelection.collapsed(
-                offset: words.length,
-              ),
-            );
-            _hasInput = words.isNotEmpty;
-          });
-
-          _orb.amp = 0.8;
-        },
-      );
-    } catch (_) {
-      _stopListeningState();
-
-      if (mounted) {
-        showToast(
-          context,
-          'Could not start speech recognition.',
-        );
+      if (created is Timestamp) {
+        final d = created.toDate().toLocal();
+        today = d.year == now.year && d.month == now.month && d.day == now.day;
+      } else if (created == null) {
+        today = true;
       }
+
+      setState(() {
+        _mood = data['mood'] as String? ?? 'Okay';
+        _intensity = (data['intensity'] as num?)?.toInt() ?? 3;
+        _checkedInToday = today;
+        _moodLoaded = true;
+      });
+      _loadAiLine();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _moodLoaded = true);
     }
   }
 
-  Future<void> _selectText() async {
-    if (_listening) {
-      await _speech.stop();
-    }
-
-    if (!mounted) return;
-
-    _stopListeningState();
-
-    setState(() {
-      _useText = true;
-    });
+  Future<void> _loadAiLine() async {
+    final line = await AiService.instance.orbLine(
+      now: DateTime.now(),
+      latestMood: _mood,
+      intensity: _mood == null ? null : _intensity,
+      checkedInToday: _checkedInToday,
+    );
+    if (!mounted || line == null) return;
+    setState(() => _aiLine = line);
   }
 
-  void _continueTo(KPage page) {
-    final message = _text.text.trim();
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+    final router = AppRouter.instance;
 
-    if (message.isEmpty) {
-      showToast(context, 'Please speak or write something first.');
-      return;
-    }
+    final message = _aiLine ??
+        OrbMessageService.forHome(
+          now: DateTime.now(),
+          latestMood: _mood,
+          checkedInToday: _checkedInToday,
+        );
 
-    if (SafetyCheck.isHighRisk(message)) {
-      AppRouter.instance.go(KPage.safety);
-      return;
-    }
-
-    AppRouter.instance.pendingVoiceText = message;
-    AppRouter.instance.go(page);
-  }
-
-  Widget _buildWelcomeMessage(KPalette p) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'It’s okay to have a rough moment.',
-          style: TextStyle(
-            color: p.ink,
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
+        _OrbBubble(message: message),
+        const SizedBox(height: 10),
+        Center(
+          child: TextButton.icon(
+            onPressed: () {
+              router.startChatInVoiceMode = true;
+              router.go(KPage.chat);
+            },
+            icon: Icon(Icons.mic_rounded, color: p.pr, size: 20),
+            label: Text(
+              'Tap to talk with Kalma',
+              style: TextStyle(
+                color: p.pr,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Take a breath. You can start wherever you are.',
-          style: TextStyle(
-            color: p.mu,
-            fontSize: 13,
-            height: 1.5,
-          ),
+        const SizedBox(height: 12),
+
+        _SectionHeading(
+          p: p,
+          title: 'What would you like help with?',
         ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            _ShortcutTile(
+              icon: Icons.edit_note_rounded,
+              label: 'Organize my thoughts',
+              filled: true,
+              onTap: () => router.go(KPage.linawin),
+            ),
+            const SizedBox(width: 9),
+            _ShortcutTile(
+              icon: Icons.chat_bubble_outline_rounded,
+              label: 'Talk about it',
+              onTap: () => router.go(KPage.chat),
+            ),
+            const SizedBox(width: 9),
+            _ShortcutTile(
+              icon: Icons.air_rounded,
+              label: 'Help me calm down',
+              onTap: () => router.go(KPage.sandali),
+            ),
+          ],
+        ),
+        const SizedBox(height: 26),
+
+        _SectionHeading(
+          p: p,
+          title: 'Your Wellness Tools',
+          subtitle: 'Small steps to support your emotional well-being.',
+        ),
+        const SizedBox(height: 12),
+        _buildMoodCheckinTile(p),
+        _wellnessShortcut(
+          p: p,
+          icon: Icons.edit_note_rounded,
+          title: 'Thought Journal',
+          subtitle: 'Write and revisit your reflections.',
+          onTap: () => router.go(KPage.thoughtJournal),
+        ),
+        _wellnessShortcut(
+          p: p,
+          icon: Icons.insights_rounded,
+          title: 'Mood History',
+          subtitle: 'Review your emotional patterns.',
+          onTap: () => router.go(KPage.moodHistory),
+        ),
+        const SizedBox(height: 8),
+        _buildProfileCard(p),
+        const SizedBox(height: 10),
+        _buildSafetyLink(p),
+        const SizedBox(height: 8),
       ],
     );
   }
 
-  Widget _buildInputCard(KPalette p) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: p.sf.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: p.ln),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'How would you like to express yourself?',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: p.ink,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            'There is no right or wrong way to share.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: p.mu,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _inputChoiceButton(
+  Widget _buildMoodCheckinTile(KPalette p) {
+    final mood = _mood;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Container(
+        decoration: BoxDecoration(
+          color: p.sf.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: p.ln),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => AppRouter.instance.go(KPage.moodCheckin),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 13,
+                ),
+                child: _toolRow(
                   p: p,
-                  icon:
-                      _listening ? Icons.stop_rounded : Icons.mic_none_rounded,
-                  label: _listening ? 'Stop' : 'Speak',
-                  selected: _listening,
-                  onTap: _toggleListening,
+                  icon: Icons.mood_rounded,
+                  title: 'Daily Mood Check-in',
+                  subtitle: 'Record how you feel today.',
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _inputChoiceButton(
-                  p: p,
-                  icon: Icons.keyboard_outlined,
-                  label: 'Type',
-                  selected: _useText,
-                  onTap: _selectText,
+            ),
+            if (_moodLoaded && mood != null) ...[
+              Divider(height: 1, color: p.ln),
+              InkWell(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(16),
                 ),
+                onTap: () {
+                  setState(() => _suggestionsOpen = !_suggestionsOpen);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        _moodEmoji[mood.toLowerCase()] ?? '🙂',
+                        style: const TextStyle(fontSize: 20),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Latest: $mood · $_intensity/5',
+                          style: TextStyle(
+                            color: p.ink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'Suggestions',
+                        style: TextStyle(
+                          color: p.pr,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      AnimatedRotation(
+                        turns: _suggestionsOpen ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(
+                          Icons.expand_more_rounded,
+                          color: p.pr,
+                          size: 22,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeInOut,
+                alignment: Alignment.topCenter,
+                child: _suggestionsOpen
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
+                        child: WellnessSuggestions(
+                          mood: mood,
+                          intensity: _intensity,
+                        ),
+                      )
+                    : const SizedBox(width: double.infinity),
               ),
             ],
-          ),
-          if (_listening) ...[
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.graphic_eq_rounded,
-                  color: p.pr,
-                  size: 19,
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  'Kalma is listening...',
-                  style: TextStyle(
-                    color: p.pr,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
           ],
-          if (_useText || _hasInput) ...[
-            const SizedBox(height: 14),
-            TextField(
-              controller: _text,
-              minLines: 3,
-              maxLines: 5,
-              onChanged: (value) {
-                setState(() {
-                  _hasInput = value.trim().isNotEmpty;
-                });
-              },
-              decoration: InputDecoration(
-                hintText: 'Write what’s on your mind...',
-                hintStyle: TextStyle(
-                  color: p.mu,
-                  fontSize: 13,
-                ),
-                filled: true,
-                fillColor: p.bg.withValues(alpha: 0.65),
-                contentPadding: const EdgeInsets.all(14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: p.ln),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: p.ln),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: p.pr,
-                    width: 1.4,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
 
-  Widget _inputChoiceButton({
+  Widget _toolRow({
     required KPalette p,
     required IconData icon,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return OutlinedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 19),
-      label: Text(label),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: p.pr,
-        backgroundColor:
-            selected ? p.pr.withValues(alpha: 0.10) : Colors.transparent,
-        side: BorderSide(
-          color: selected ? p.pr : p.ln,
-          width: selected ? 1.4 : 1,
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(13),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeading({
-    required KPalette p,
     required String title,
     required String subtitle,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: p.ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: p.pr.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(icon, color: p.pr, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: p.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                style: TextStyle(color: p.mu, fontSize: 12),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: TextStyle(
-            color: p.mu,
-            fontSize: 12,
-          ),
-        ),
+        Icon(Icons.chevron_right_rounded, color: p.mu, size: 22),
       ],
     );
   }
@@ -390,59 +350,16 @@ class _HomePageState extends State<HomePage> {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 13,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: p.ln),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: p.pr.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: p.pr,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          color: p.ink,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          color: p.mu,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: p.mu,
-                  size: 22,
-                ),
-              ],
+            child: _toolRow(
+              p: p,
+              icon: icon,
+              title: title,
+              subtitle: subtitle,
             ),
           ),
         ),
@@ -494,18 +411,12 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 4),
                     Text(
                       'Manage your account and preferences',
-                      style: TextStyle(
-                        color: p.mu,
-                        fontSize: 11,
-                      ),
+                      style: TextStyle(color: p.mu, fontSize: 11),
                     ),
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: p.mu,
-              ),
+              Icon(Icons.chevron_right_rounded, color: p.mu),
             ],
           ),
         ),
@@ -517,11 +428,7 @@ class _HomePageState extends State<HomePage> {
     return Center(
       child: TextButton.icon(
         onPressed: () => AppRouter.instance.go(KPage.safety),
-        icon: Icon(
-          Icons.support_agent_rounded,
-          color: p.pr,
-          size: 19,
-        ),
+        icon: Icon(Icons.support_agent_rounded, color: p.pr, size: 19),
         label: Text(
           'I need a person now',
           style: TextStyle(
@@ -533,93 +440,181 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+}
+
+class _SectionHeading extends StatelessWidget {
+  final KPalette p;
+  final String title;
+  final String? subtitle;
+
+  const _SectionHeading({
+    required this.p,
+    required this.title,
+    this.subtitle,
+  });
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    _speech.cancel();
-    _text.dispose();
-    _orb.amp = 0;
-    super.dispose();
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            color: p.ink,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(subtitle!, style: TextStyle(color: p.mu, fontSize: 12)),
+        ],
+      ],
+    );
   }
+}
+
+class _ShortcutTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+
+  const _ShortcutTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.filled = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = KPalette.of(context);
-    final router = AppRouter.instance;
+    final fg = filled ? p.pi : p.ink;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: filled ? BorderSide.none : BorderSide(color: p.ln),
+    );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildWelcomeMessage(p),
-        const SizedBox(height: 20),
-        _buildInputCard(p),
-        const SizedBox(height: 25),
-        _buildSectionHeading(
-          p: p,
-          title: 'What would you like help with?',
-          subtitle: 'Choose what feels right for you today.',
+    return Expanded(
+      child: SizedBox(
+        height: 104,
+        child: Material(
+          color: filled ? p.pr : p.sf.withValues(alpha: 0.85),
+          shape: shape,
+          child: InkWell(
+            customBorder: shape,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 28, color: filled ? p.pi : p.pr),
+                  const SizedBox(height: 8),
+                  Text(
+                    label,
+                    maxLines: 3,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 12.5,
+                      height: 1.25,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: 13),
-        KButton(
-          'Organize my thoughts',
-          () => _continueTo(KPage.linawin),
-        ),
-        const SizedBox(height: 9),
-        KButton(
-          'Talk about it',
-          () => _continueTo(KPage.chat),
-          ghost: true,
-        ),
-        const SizedBox(height: 9),
-        KButton(
-          'Help me calm down',
-          () => router.go(KPage.sandali),
-          ghost: true,
-        ),
-        const SizedBox(height: 5),
-        const Note(
-          'You can skip sharing and explore the wellness tools below.',
-        ),
-        const SizedBox(height: 25),
-        _buildSectionHeading(
-          p: p,
-          title: 'Your Wellness Tools',
-          subtitle: 'Small steps to support your emotional well-being.',
-        ),
-        const SizedBox(height: 13),
-        _wellnessShortcut(
-          p: p,
-          icon: Icons.mood_rounded,
-          title: 'Daily Mood Check-in',
-          subtitle: 'Record how you feel today.',
-          onTap: () => router.go(KPage.moodCheckin),
-        ),
-        _wellnessShortcut(
-          p: p,
-          icon: Icons.edit_note_rounded,
-          title: 'Thought Journal',
-          subtitle: 'Write and revisit your reflections.',
-          onTap: () => router.go(KPage.thoughtJournal),
-        ),
-        _wellnessShortcut(
-          p: p,
-          icon: Icons.insights_rounded,
-          title: 'Mood History',
-          subtitle: 'Review your emotional patterns.',
-          onTap: () => router.go(KPage.moodHistory),
-        ),
-
-        // Personalized Wellness Recommendations
-        const SizedBox(height: 12),
-        const WellnessRecommendationCard(),
-
-        const SizedBox(height: 15),
-        _buildProfileCard(p),
-        const SizedBox(height: 10),
-        _buildSafetyLink(p),
-        const SizedBox(height: 8),
-      ],
+      ),
     );
   }
+}
+
+class _OrbBubble extends StatelessWidget {
+  final String message;
+
+  const _OrbBubble({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 330),
+        child: CustomPaint(
+          painter: _BubblePainter(
+            fill: p.sf.withValues(alpha: 0.92),
+            stroke: p.ln,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 26, 20, 16),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              child: Text(
+                message,
+                key: ValueKey(message),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: p.ink,
+                  fontSize: 16,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BubblePainter extends CustomPainter {
+  final Color fill;
+  final Color stroke;
+
+  const _BubblePainter({required this.fill, required this.stroke});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const tail = 11.0;
+    const radius = 22.0;
+
+    final body = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, tail, size.width, size.height - tail),
+          const Radius.circular(radius),
+        ),
+      );
+
+    final cx = size.width / 2;
+
+    final pointer = Path()
+      ..moveTo(cx - 11, tail + 1)
+      ..lineTo(cx, 0)
+      ..lineTo(cx + 11, tail + 1)
+      ..close();
+
+    final bubble = Path.combine(PathOperation.union, body, pointer);
+
+    canvas.drawPath(bubble, Paint()..color = fill);
+    canvas.drawPath(
+      bubble,
+      Paint()
+        ..color = stroke
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BubblePainter old) =>
+      old.fill != fill || old.stroke != stroke;
 }
