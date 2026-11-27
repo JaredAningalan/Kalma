@@ -25,8 +25,10 @@ class WellnessService {
   CollectionReference<Map<String, dynamic>> get _journal =>
       _firestore.collection('users').doc(_userId).collection('journal_entries');
 
-  CollectionReference<Map<String, dynamic>> get _trustedContacts =>
-      _firestore.collection('users').doc(_userId).collection('trusted_contacts');
+  CollectionReference<Map<String, dynamic>> get _trustedContacts => _firestore
+      .collection('users')
+      .doc(_userId)
+      .collection('trusted_contacts');
 
   // MOOD RECORDS
 
@@ -48,10 +50,8 @@ class WellnessService {
   }
 
   Future<QueryDocumentSnapshot<Map<String, dynamic>>?> latestMood() async {
-    final result = await _moods
-        .orderBy('createdAt', descending: true)
-        .limit(1)
-        .get();
+    final result =
+        await _moods.orderBy('createdAt', descending: true).limit(1).get();
 
     if (result.docs.isEmpty) return null;
 
@@ -94,18 +94,36 @@ class WellnessService {
 
   // TRUSTED CONTACTS
 
+  // Philippine mobile number format: 09XXXXXXXXX
+  bool _isValidPhilippineNumber(String phone) {
+    return RegExp(r'^09\d{9}$').hasMatch(phone.trim());
+  }
+
   Future<void> addTrustedContact({
     required String name,
     required String phone,
     String relationship = '',
   }) async {
-    if (name.trim().isEmpty || phone.trim().isEmpty) {
-      throw ArgumentError('Name and phone number are required.');
+    final cleanName = name.trim();
+    final cleanPhone = phone.trim();
+
+    if (cleanName.isEmpty) {
+      throw ArgumentError('Name is required.');
+    }
+
+    if (cleanPhone.isEmpty) {
+      throw ArgumentError('Phone number is required.');
+    }
+
+    if (!_isValidPhilippineNumber(cleanPhone)) {
+      throw ArgumentError(
+        'Phone number must be 11 digits and start with 09.',
+      );
     }
 
     await _trustedContacts.add({
-      'name': name.trim(),
-      'phone': phone.trim(),
+      'name': cleanName,
+      'phone': cleanPhone,
       'relationship': relationship.trim(),
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -113,9 +131,7 @@ class WellnessService {
   }
 
   Stream<QuerySnapshot<Map<String, dynamic>>> trustedContacts() {
-    return _trustedContacts
-        .orderBy('createdAt', descending: true)
-        .snapshots();
+    return _trustedContacts.orderBy('createdAt', descending: true).snapshots();
   }
 
   Future<void> updateTrustedContact({
@@ -124,13 +140,26 @@ class WellnessService {
     required String phone,
     String relationship = '',
   }) async {
-    if (name.trim().isEmpty || phone.trim().isEmpty) {
-      throw ArgumentError('Name and phone number are required.');
+    final cleanName = name.trim();
+    final cleanPhone = phone.trim();
+
+    if (cleanName.isEmpty) {
+      throw ArgumentError('Name is required.');
+    }
+
+    if (cleanPhone.isEmpty) {
+      throw ArgumentError('Phone number is required.');
+    }
+
+    if (!_isValidPhilippineNumber(cleanPhone)) {
+      throw ArgumentError(
+        'Phone number must be 11 digits and start with 09.',
+      );
     }
 
     await _trustedContacts.doc(contactId).update({
-      'name': name.trim(),
-      'phone': phone.trim(),
+      'name': cleanName,
+      'phone': cleanPhone,
       'relationship': relationship.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
