@@ -180,7 +180,21 @@ class RecommendationService {
     }
   }
 
-  static String intensityMessage(int intensity) {
+  static bool _isPositive(String mood) {
+    final m = mood.toLowerCase();
+    return m == 'happy' || m == 'grateful' || m == 'calm';
+  }
+
+  static String intensityMessage(int intensity, {String mood = ''}) {
+
+    if (_isPositive(mood)) {
+      if (intensity >= 4) {
+        return 'It’s lovely to feel this way. Take a moment to enjoy it.';
+      }
+
+      return 'A gentle moment can help this good feeling last.';
+    }
+
     if (intensity >= 4) {
       return 'This feeling seems quite intense. Be gentle with yourself '
           'and consider reaching out to someone you trust.';
