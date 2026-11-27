@@ -54,13 +54,23 @@ class AuthService {
     );
   }
 
+  // CREATE ACCOUNT
   Future<UserCredential> register({
     required String username,
     required String email,
     required String password,
+    required String phoneNumber,
   }) async {
     final cleanUsername = username.trim();
     final cleanEmail = email.trim();
+    final cleanPhoneNumber = phoneNumber.trim();
+
+    // Validate Philippine mobile number.
+    if (!RegExp(r'^09\d{9}$').hasMatch(cleanPhoneNumber)) {
+      throw ArgumentError(
+        'Contact number must be a valid 11-digit Philippine mobile number.',
+      );
+    }
 
     final credential = await _auth.createUserWithEmailAndPassword(
       email: cleanEmail,
@@ -78,6 +88,7 @@ class AuthService {
     await _firestore.collection('users').doc(user.uid).set({
       'username': cleanUsername,
       'email': cleanEmail,
+      'phoneNumber': cleanPhoneNumber,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -87,6 +98,7 @@ class AuthService {
     return credential;
   }
 
+  // EMAIL AND PASSWORD LOGIN
   Future<UserCredential> login({
     required String email,
     required String password,
@@ -97,6 +109,7 @@ class AuthService {
     );
   }
 
+  // GOOGLE SIGN-IN
   Future<UserCredential> signInWithGoogle() async {
     final credential = await _getGoogleCredential();
 
@@ -125,6 +138,7 @@ class AuthService {
     return result;
   }
 
+  // EMAIL VERIFICATION
   Future<bool> reloadVerificationStatus() async {
     final user = _auth.currentUser;
 
@@ -145,12 +159,14 @@ class AuthService {
     await user.sendEmailVerification();
   }
 
+  // PASSWORD RESET
   Future<void> resetPassword(String email) async {
     await _auth.sendPasswordResetEmail(
       email: email.trim(),
     );
   }
 
+  // GET USERNAME
   Future<String> getUsername() async {
     final user = _auth.currentUser;
 
@@ -161,6 +177,7 @@ class AuthService {
     return doc.data()?['username'] as String? ?? user.displayName ?? '';
   }
 
+  // UPDATE USERNAME
   Future<void> updateUsername(String username) async {
     final user = _auth.currentUser;
 
@@ -178,6 +195,40 @@ class AuthService {
     }, SetOptions(merge: true));
   }
 
+  // UPDATE CONTACT NUMBER
+  Future<void> updatePhoneNumber(String phoneNumber) async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw Exception('No signed-in account.');
+    }
+
+    final cleanPhoneNumber = phoneNumber.trim();
+
+    if (!RegExp(r'^09\d{9}$').hasMatch(cleanPhoneNumber)) {
+      throw ArgumentError(
+        'Contact number must be a valid 11-digit Philippine mobile number.',
+      );
+    }
+
+    await _firestore.collection('users').doc(user.uid).set({
+      'phoneNumber': cleanPhoneNumber,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  // GET CONTACT NUMBER
+  Future<String> getPhoneNumber() async {
+    final user = _auth.currentUser;
+
+    if (user == null) return '';
+
+    final doc = await _firestore.collection('users').doc(user.uid).get();
+
+    return doc.data()?['phoneNumber'] as String? ?? '';
+  }
+
+  // EMAIL CHANGE
   Future<void> requestEmailChange(String newEmail) async {
     final user = _auth.currentUser;
 
@@ -188,6 +239,7 @@ class AuthService {
     await user.verifyBeforeUpdateEmail(newEmail.trim());
   }
 
+  // CHANGE PASSWORD
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -207,6 +259,7 @@ class AuthService {
     await user.updatePassword(newPassword);
   }
 
+  // LINK GOOGLE ACCOUNT
   Future<void> linkGoogleAccount() async {
     final user = _auth.currentUser;
 
@@ -239,6 +292,7 @@ class AuthService {
     }, SetOptions(merge: true));
   }
 
+  // DELETE ACCOUNT
   Future<void> deleteAccount(String currentPassword) async {
     final user = _auth.currentUser;
 
@@ -258,6 +312,7 @@ class AuthService {
     await user.delete();
   }
 
+  // LOGOUT
   Future<void> logout() async {
     await _auth.signOut();
 

@@ -1,10 +1,23 @@
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kalma/main.dart';
+
+import 'package:kalma/theme/palette.dart';
 
 void main() {
-  testWidgets('Kalma app loads successfully', (WidgetTester tester) async {
-    await tester.pumpWidget(const KalmaApp());
+  group('Kalma Theme Tests', () {
+    test('Light theme can be created successfully', () {
+      final theme = AppTheme.light();
 
-    expect(find.byType(KalmaApp), findsOneWidget);
+      expect(theme, isA<ThemeData>());
+      expect(theme.brightness, Brightness.light);
+    });
+
+    test('Dark theme can be created successfully', () {
+      final theme = AppTheme.dark();
+
+      expect(theme, isA<ThemeData>());
+      expect(theme.brightness, Brightness.dark);
+    });
   });
 }

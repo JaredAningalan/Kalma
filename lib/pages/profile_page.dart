@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/auth_service.dart';
@@ -15,9 +16,9 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool notificationsEnabled = true;
-  bool remindersEnabled = true;
 
   Future<String>? _usernameFuture;
+  Future<String>? _phoneNumberFuture;
 
   User? get _user => AuthService.instance.currentUser;
 
@@ -42,6 +43,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   void _loadProfile() {
     _usernameFuture = AuthService.instance.getUsername();
+    _phoneNumberFuture = AuthService.instance.getPhoneNumber();
   }
 
   Future<void> _loadPreferences() async {
@@ -52,7 +54,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
       setState(() {
         notificationsEnabled = prefs.getBool('kalma.notifications') ?? true;
-        remindersEnabled = prefs.getBool('kalma.reminders') ?? true;
       });
     } catch (_) {
       // Keep default values if loading fails.
@@ -77,119 +78,59 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _editProfile() async {
-    final usernameController = TextEditingController(
-      text: await AuthService.instance.getUsername(),
-    );
+    final username = await AuthService.instance.getUsername();
+    final phoneNumber = await AuthService.instance.getPhoneNumber();
 
-    final emailController = TextEditingController(
-      text: _user?.email ?? '',
-    );
+    if (!mounted) return;
 
-    final formKey = GlobalKey<FormState>();
-
-    if (!mounted) {
-      usernameController.dispose();
-      emailController.dispose();
-      return;
-    }
-
-    final result = await showDialog<bool>(
+    final result = await showDialog<Map<String, String>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit Profile'),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: usernameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Username',
-                    prefixIcon: Icon(Icons.person_outline),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().length < 3) {
-                      return 'Enter at least 3 characters.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
-                  ),
-                  validator: (value) {
-                    final email = value?.trim() ?? '';
-
-                    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                        .hasMatch(email)) {
-                      return 'Enter a valid email address.';
-                    }
-
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Changing your email requires verifying the new address.',
-                  style: TextStyle(fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(dialogContext, true);
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (_) => _EditProfileDialog(
+        initialUsername: username,
+        initialEmail: _user?.email ?? '',
+        initialPhoneNumber: phoneNumber,
       ),
     );
 
-    if (result == true && mounted) {
-      final newUsername = usernameController.text.trim();
-      final newEmail = emailController.text.trim();
-      final oldEmail = _user?.email ?? '';
+    if (result == null || !mounted) return;
 
-      try {
-        await AuthService.instance.updateUsername(newUsername);
+    final newUsername = result['username'] ?? '';
+    final newEmail = result['email'] ?? '';
+    final newPhone = result['phoneNumber'] ?? '';
+    final oldEmail = _user?.email ?? '';
 
-        if (newEmail.toLowerCase() != oldEmail.toLowerCase()) {
-          await AuthService.instance.requestEmailChange(newEmail);
-          _message(
-            'Username updated. Check your new email address to confirm the email change.',
-          );
-        } else {
-          _message('Username updated successfully.');
-        }
+    try {
+      await AuthService.instance.updateUsername(newUsername);
 
-        if (mounted) {
-          setState(_loadProfile);
-        }
-      } on FirebaseAuthException {
-        _message('We could not update your profile. Please try again.');
-      } catch (_) {
-        _message('Something went wrong. Please try again.');
+      if (newEmail.toLowerCase() != oldEmail.toLowerCase()) {
+        await AuthService.instance.requestEmailChange(newEmail);
       }
-    }
 
-    usernameController.dispose();
-    emailController.dispose();
+      // Empty is allowed for older accounts. Only save when a number
+      // is provided; this avoids deleting an existing number accidentally.
+      if (newPhone.isNotEmpty) {
+        final oldPhone = await AuthService.instance.getPhoneNumber();
+        if (newPhone != oldPhone) {
+          await AuthService.instance.updatePhoneNumber(newPhone);
+        }
+      }
+
+      if (newEmail.toLowerCase() != oldEmail.toLowerCase()) {
+        _message(
+          'Profile updated. Check your new email address to verify the change.',
+        );
+      } else {
+        _message('Profile updated successfully.');
+      }
+
+      if (mounted) {
+        setState(_loadProfile);
+      }
+    } on FirebaseAuthException {
+      _message('We could not update your profile. Please try again.');
+    } catch (_) {
+      _message('Something went wrong. Please try again.');
+    }
   }
 
   Future<void> _changePassword() async {
@@ -200,94 +141,27 @@ class _ProfilePageState extends State<ProfilePage> {
       return;
     }
 
-    final currentController = TextEditingController();
-    final newController = TextEditingController();
-    final confirmController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
-    final result = await showDialog<bool>(
+    final result = await showDialog<Map<String, String>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Change Password'),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: currentController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Current Password',
-                  ),
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'Enter your current password.'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: newController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'New Password',
-                  ),
-                  validator: (value) => value == null || value.length < 8
-                      ? 'Use at least 8 characters.'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: confirmController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm New Password',
-                  ),
-                  validator: (value) => value != newController.text
-                      ? 'Passwords do not match.'
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(dialogContext, true);
-              }
-            },
-            child: const Text('Update'),
-          ),
-        ],
-      ),
+      builder: (_) => const _ChangePasswordDialog(),
     );
 
-    if (result == true && mounted) {
-      try {
-        await AuthService.instance.changePassword(
-          currentPassword: currentController.text,
-          newPassword: newController.text,
-        );
+    if (result == null || !mounted) return;
 
-        _message('Password updated successfully.');
-      } on FirebaseAuthException {
-        _message(
-          'We could not update your password. Check your current password and try again.',
-        );
-      } catch (_) {
-        _message('Something went wrong. Please try again.');
-      }
+    try {
+      await AuthService.instance.changePassword(
+        currentPassword: result['currentPassword'] ?? '',
+        newPassword: result['newPassword'] ?? '',
+      );
+
+      _message('Password updated successfully.');
+    } on FirebaseAuthException {
+      _message(
+        'We could not update your password. Check your current password and try again.',
+      );
+    } catch (_) {
+      _message('Something went wrong. Please try again.');
     }
-
-    currentController.dispose();
-    newController.dispose();
-    confirmController.dispose();
   }
 
   Future<void> _linkGoogleAccount() async {
@@ -354,54 +228,12 @@ class _ProfilePageState extends State<ProfilePage> {
       return;
     }
 
-    final passwordController = TextEditingController();
-
-    final passwordConfirmed = await showDialog<bool>(
+    final password = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Account'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Enter your current password to confirm account deletion.',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: passwordController,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Current Password',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.red,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
+      builder: (_) => const _DeletePasswordDialog(),
     );
 
-    if (passwordConfirmed != true) {
-      passwordController.dispose();
-      return;
-    }
-
-    if (!mounted) {
-      passwordController.dispose();
-      return;
-    }
+    if (password == null || !mounted) return;
 
     final finalConfirm = await showDialog<bool>(
       context: context,
@@ -428,9 +260,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (finalConfirm == true && mounted) {
       try {
-        await AuthService.instance.deleteAccount(
-          passwordController.text,
-        );
+        await AuthService.instance.deleteAccount(password);
 
         if (!mounted) return;
 
@@ -443,8 +273,6 @@ class _ProfilePageState extends State<ProfilePage> {
         _message('Account deletion failed. Please try again.');
       }
     }
-
-    passwordController.dispose();
   }
 
   void _openPrivacyNotice() {
@@ -516,6 +344,32 @@ class _ProfilePageState extends State<ProfilePage> {
                   style: TextStyle(
                     color: p.ink.withValues(alpha: 0.6),
                   ),
+                ),
+                const SizedBox(height: 4),
+                FutureBuilder<String>(
+                  future: _phoneNumberFuture,
+                  builder: (context, snapshot) {
+                    final phone = snapshot.data ?? '';
+
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.phone_android_outlined,
+                          size: 14,
+                          color: p.ink.withValues(alpha: 0.6),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          phone.isEmpty ? 'Add contact number' : phone,
+                          style: TextStyle(
+                            color: p.ink.withValues(alpha: 0.6),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -591,21 +445,6 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            secondary: const Icon(Icons.alarm_outlined),
-            title: const Text('Daily Reminders'),
-            subtitle: const Text(
-              'Enable or disable daily wellness reminders',
-            ),
-            value: remindersEnabled,
-            onChanged: (value) {
-              setState(() {
-                remindersEnabled = value;
-              });
-              _savePreference('kalma.reminders', value);
-            },
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.dark_mode_outlined),
             title: const Text('Dark Mode'),
             subtitle: Text(
@@ -653,6 +492,290 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 20),
         ],
       ),
+    );
+  }
+}
+
+
+/// Owns its controllers for the entire lifetime of the Edit Profile dialog.
+/// This prevents controllers from being disposed while the route's closing
+/// animation is still rebuilding TextFormField widgets.
+class _EditProfileDialog extends StatefulWidget {
+  const _EditProfileDialog({
+    required this.initialUsername,
+    required this.initialEmail,
+    required this.initialPhoneNumber,
+  });
+
+  final String initialUsername;
+  final String initialEmail;
+  final String initialPhoneNumber;
+
+  @override
+  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+}
+
+class _EditProfileDialogState extends State<_EditProfileDialog> {
+  late final TextEditingController _usernameController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _phoneController;
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _usernameController = TextEditingController(text: widget.initialUsername);
+    _emailController = TextEditingController(text: widget.initialEmail);
+    _phoneController = TextEditingController(text: widget.initialPhoneNumber);
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+
+    Navigator.of(context).pop(<String, String>{
+      'username': _usernameController.text.trim(),
+      'email': _emailController.text.trim(),
+      'phoneNumber': _phoneController.text.trim(),
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit Profile'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _usernameController,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Username',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().length < 3) {
+                    return 'Enter at least 3 characters.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+                validator: (value) {
+                  final email = value?.trim() ?? '';
+                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                      .hasMatch(email)) {
+                    return 'Enter a valid email address.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(11),
+                ],
+                maxLength: 11,
+                decoration: const InputDecoration(
+                  labelText: 'Contact Number',
+                  hintText: '09XXXXXXXXX',
+                  prefixIcon: Icon(Icons.phone_android_outlined),
+                  counterText: '',
+                ),
+                validator: (value) {
+                  final phone = value?.trim() ?? '';
+                  if (phone.isEmpty) return null;
+                  if (!RegExp(r'^09\d{9}$').hasMatch(phone)) {
+                    return 'Enter an 11-digit number starting with 09.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Changing your email requires verifying the new address.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _save,
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Owns password controllers until the Change Password dialog is removed.
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog();
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _currentController = TextEditingController();
+  final _newController = TextEditingController();
+  final _confirmController = TextEditingController();
+
+  @override
+  void dispose() {
+    _currentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop(<String, String>{
+      'currentPassword': _currentController.text,
+      'newPassword': _newController.text,
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Change Password'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _currentController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Current Password',
+                ),
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Enter your current password.'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _newController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New Password',
+                ),
+                validator: (value) => value == null || value.length < 8
+                    ? 'Use at least 8 characters.'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _confirmController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Confirm New Password',
+                ),
+                validator: (value) => value != _newController.text
+                    ? 'Passwords do not match.'
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Update'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Owns the password controller until the Delete Account dialog is removed.
+class _DeletePasswordDialog extends StatefulWidget {
+  const _DeletePasswordDialog();
+
+  @override
+  State<_DeletePasswordDialog> createState() => _DeletePasswordDialogState();
+}
+
+class _DeletePasswordDialogState extends State<_DeletePasswordDialog> {
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Delete Account'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Enter your current password to confirm account deletion.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _passwordController,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'Current Password',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          onPressed: () => Navigator.of(context).pop(_passwordController.text),
+          child: const Text('Continue'),
+        ),
+      ],
     );
   }
 }
