@@ -1,11 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../orb/orb_controller.dart';
 import '../orb/orb_modes.dart';
+import '../services/ai_service.dart';
 import '../services/safety.dart';
+import '../services/voice_service.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
@@ -159,7 +160,7 @@ class LinawinPage extends StatefulWidget {
 class _LinawinPageState extends State<LinawinPage> {
   final _orb = OrbController.instance;
   final _text = TextEditingController();
-  final _speech = stt.SpeechToText();
+  final _voice = VoiceService.instance;
   final _resKey = GlobalKey();
 
   Timer? _decay;
@@ -169,11 +170,13 @@ class _LinawinPageState extends State<LinawinPage> {
 
   String _speechBase = '';
 
-  Sorted? _res;
+  SortResult? _res;
+  bool _usedFallback = false;
 
   @override
   void initState() {
     super.initState();
+    _voice.transcribing.addListener(_onTranscribing);
 
     final initialText = AppRouter.instance.pendingVoiceText;
 
@@ -189,79 +192,75 @@ class _LinawinPageState extends State<LinawinPage> {
     );
   }
 
+  bool get _transcribing => _voice.transcribing.value;
+
+  void _onTranscribing() {
+    if (mounted) setState(() {});
+  }
+
   Future<void> _toggleTalk() async {
     if (_sorting) return;
 
-    if (_listening) {
-      await _speech.stop();
+    if (_transcribing) {
+      await _voice.cancelListening();
       _endTalk();
       return;
     }
 
-    final ok = await _speech.initialize(
-      onStatus: (status) {
-        if (status == 'done' || status == 'notListening') {
-          _endTalk();
-        }
-      },
-      onError: (_) => _endTalk(),
-    );
-
-    if (!mounted) return;
-
-    if (!ok) {
-      showToast(
-        context,
-        'Voice input is not available. You can type instead.',
-      );
+    if (_listening) {
+      await _voice.stopListening();
       return;
     }
 
-    String? localeId;
-
-    try {
-      final locales = await _speech.locales();
-
-      for (final locale in locales) {
-        if (locale.localeId.startsWith('fil') ||
-            locale.localeId.startsWith('tl')) {
-          localeId = locale.localeId;
-          break;
-        }
-      }
-    } catch (_) {}
-
     _speechBase = _text.text.trim();
 
-    setState(() {
-      _listening = true;
-      _res = null;
-    });
-
-    _orb.setMode(OrbMode.listen);
-
-    await _speech.listen(
-      localeId: localeId,
-      onResult: (result) {
+    final started = await _voice.listen(
+      onPartial: (words) {
         if (!mounted) return;
-
-        final words = result.recognizedWords.trim();
-
         setState(() {
           _text.text = _speechBase.isEmpty
               ? words
               : words.isEmpty
                   ? _speechBase
                   : '$_speechBase $words';
-
-          _text.selection = TextSelection.collapsed(
-            offset: _text.text.length,
-          );
+          _text.selection =
+              TextSelection.collapsed(offset: _text.text.length);
         });
-
         _orb.amp = 0.8;
       },
+      onFinal: (_) {},
+      onStopped: _endTalk,
+      onError: (e) {
+        if (!mounted) return;
+        final err = e.toLowerCase();
+        if (err.contains('no_match') || err.contains('timeout')) return;
+
+        debugPrint('Linawin voice error: $e');
+        showToast(
+          context,
+          err.contains('permission')
+              ? 'Microphone permission is needed. You can type instead.'
+              : err.contains('transcription')
+                  ? 'I couldn’t catch that. Check your connection and '
+                      'try again, or type instead.'
+                  : 'Voice input had a problem. You can type instead.',
+        );
+      },
+      pauseFor: const Duration(seconds: 4),
     );
+
+    if (!mounted) return;
+
+    if (!started) {
+      showToast(context, 'Voice input is not available. You can type instead.');
+      return;
+    }
+
+    setState(() {
+      _listening = true;
+      _res = null;
+    });
+    _orb.setMode(OrbMode.listen);
   }
 
   void _endTalk() {
@@ -274,54 +273,93 @@ class _LinawinPageState extends State<LinawinPage> {
     _orb.setMode(OrbMode.clear);
   }
 
+  SortResult _localFallback(String text) {
+    final r = sortIt(text);
+    final tl = r.language == ResponseLanguage.tagalog;
+    final sections = <SortSection>[
+      if (r.act.isNotEmpty)
+        SortSection(
+          title: tl ? 'Kaya kong gawin ngayon' : 'What I can do now',
+          kind: 'list',
+          items: r.act.take(4).toList(),
+        ),
+      if (r.later.isNotEmpty)
+        SortSection(
+          title: tl ? 'Puwedeng mamaya' : 'What can wait',
+          kind: 'list',
+          items: r.later.take(4).toList(),
+        ),
+      if (r.control.isNotEmpty)
+        SortSection(
+          title: tl ? 'Hindi ko kontrolado' : 'Outside my control',
+          kind: 'list',
+          items: r.control.take(4).toList(),
+        ),
+    ];
+    return SortResult(
+      summary: tl
+          ? 'Hindi ako makakonekta sa AI ngayon, kaya ito ay simpleng pag-aayos lang.'
+          : 'I could not reach the AI right now, so this is a simple sort.',
+      sections: sections,
+      nextStep: '',
+    );
+  }
+
   Future<void> _sort() async {
     if (_sorting) return;
 
     final text = _text.text.trim();
 
     if (text.isEmpty) {
-      showToast(
-        context,
-        'Please share what is on your mind first.',
-      );
+      showToast(context, 'Please share what is on your mind first.');
       return;
     }
 
-    await _speech.stop();
-
+    await _voice.cancelListening();
     if (!mounted) return;
 
-    setState(() {
-      _listening = false;
-      _sorting = true;
-      _res = null;
-    });
+    _voice.noteUserText(text);
 
     if (SafetyCheck.isHighRisk(text)) {
       AppRouter.instance.go(KPage.safety);
       return;
     }
 
+    setState(() {
+      _listening = false;
+      _sorting = true;
+      _res = null;
+      _usedFallback = false;
+    });
     _orb.setMode(OrbMode.think);
 
-    final result = sortIt(text);
+    SortResult result;
+    var fallback = false;
 
-    await Future<void>.delayed(
-      const Duration(milliseconds: 1200),
-    );
+    try {
+      result = await AiService.instance.sortThoughts(text);
+    } on AiUnavailable {
+      result = _localFallback(text);
+      fallback = true;
+    }
 
     if (!mounted) return;
+
+    if (result.crisis) {
+      AppRouter.instance.go(KPage.safety);
+      return;
+    }
 
     _orb.setMode(OrbMode.clear);
 
     setState(() {
       _res = result;
+      _usedFallback = fallback;
       _sorting = false;
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _resKey.currentContext;
-
       if (ctx != null) {
         Scrollable.ensureVisible(
           ctx,
@@ -332,203 +370,18 @@ class _LinawinPageState extends State<LinawinPage> {
     });
   }
 
-  String get _actTitle {
-    switch (_res?.language) {
-      case ResponseLanguage.tagalog:
-        return 'Kaya kong gawin ngayon';
-      case ResponseLanguage.taglish:
-        return 'Kaya kong gawin ngayon · Act';
-      default:
-        return 'What I can do now · Act';
-    }
-  }
-
-  String get _laterTitle {
-    switch (_res?.language) {
-      case ResponseLanguage.tagalog:
-        return 'Puwedeng gawin mamaya';
-      case ResponseLanguage.taglish:
-        return 'Puwedeng mamaya · Park it';
-      default:
-        return 'What can wait · Park it';
-    }
-  }
-
-  String get _controlTitle {
-    switch (_res?.language) {
-      case ResponseLanguage.tagalog:
-        return 'Mga bagay na hindi ko kontrolado';
-      case ResponseLanguage.taglish:
-        return 'Hindi ko hawak · Let it be';
-      default:
-        return 'What I cannot control · Let it be';
-    }
-  }
-
-  String get _actEmpty {
-    switch (_res?.language) {
-      case ResponseLanguage.tagalog:
-        return 'Wala pang malinaw na aksyon na natukoy.';
-      case ResponseLanguage.taglish:
-        return 'Wala pang clear na action na natukoy.';
-      default:
-        return 'No clear action identified yet.';
-    }
-  }
-
-  String get _laterEmpty {
-    switch (_res?.language) {
-      case ResponseLanguage.tagalog:
-        return 'Walang malinaw na bagay na kailangang ipagpaliban.';
-      case ResponseLanguage.taglish:
-        return 'Walang clear na bagay na puwedeng i-postpone.';
-      default:
-        return 'Nothing clearly identified to postpone.';
-    }
-  }
-
-  String get _controlEmpty {
-    switch (_res?.language) {
-      case ResponseLanguage.tagalog:
-        return 'Walang malinaw na bagay sa labas ng iyong kontrol.';
-      case ResponseLanguage.taglish:
-        return 'Walang clear na bagay na outside your control.';
-      default:
-        return 'No clear outside factor identified.';
-    }
-  }
-
-  String _actSuggestion(Sorted result) {
-    if (result.act.isEmpty) {
-      switch (result.language) {
-        case ResponseLanguage.tagalog:
-          return 'Pag-isipan ang isang maliit na hakbang na maaari mong simulan.';
-        case ResponseLanguage.taglish:
-          return 'Think of one small step na puwede mong simulan.';
-        default:
-          return 'Think of one small action you can start with.';
-      }
-    }
-
-    final item = result.act.first;
-
-    switch (result.language) {
-      case ResponseLanguage.tagalog:
-        return 'Nabanggit mo ang "$item". '
-            'Subukan itong simulan sa isang maliit na hakbang.';
-      case ResponseLanguage.taglish:
-        return 'You mentioned "$item". '
-            'Try mo itong simulan one small step at a time.';
-      default:
-        return 'You mentioned "$item". '
-            'Try starting with one small step at a time.';
-    }
-  }
-
-  String _laterSuggestion(Sorted result) {
-    if (result.later.isEmpty) {
-      switch (result.language) {
-        case ResponseLanguage.tagalog:
-          return 'Kung hindi pa ito kailangang asikasuhin, '
-              'maaari mo muna itong balikan sa ibang oras.';
-        case ResponseLanguage.taglish:
-          return 'If hindi pa ito urgent, '
-              'puwede mo muna itong balikan later.';
-        default:
-          return 'If it is not urgent, you can give yourself '
-              'permission to return to it later.';
-      }
-    }
-
-    final item = result.later.first;
-
-    switch (result.language) {
-      case ResponseLanguage.tagalog:
-        return 'Maaari mong ipagpaliban ang "$item" '
-            'at magtakda ng oras kung kailan mo ito babalikan.';
-      case ResponseLanguage.taglish:
-        return 'You can set aside "$item" '
-            'and balikan ito at a time that works for you.';
-      default:
-        return 'You can set aside "$item" '
-            'and choose a specific time to revisit it.';
-    }
-  }
-
-  String _controlSuggestion(Sorted result) {
-    if (result.control.isEmpty) {
-      switch (result.language) {
-        case ResponseLanguage.tagalog:
-          return 'Ituon ang pansin sa mga bagay na kaya mong impluwensyahan. '
-              'Hindi mo kailangang solusyunan ang lahat ngayon.';
-        case ResponseLanguage.taglish:
-          return 'Focus on things na kaya mong kontrolin. '
-              'You do not have to solve everything today.';
-        default:
-          return 'Focus on what you can influence. '
-              'You do not have to solve everything today.';
-      }
-    }
-
-    final item = result.control.first;
-
-    switch (result.language) {
-      case ResponseLanguage.tagalog:
-        return 'Nabanggit mo ang "$item". '
-            'Tandaan na may mga bagay na hindi natin kontrolado, '
-            'at ayos lang iyon.';
-      case ResponseLanguage.taglish:
-        return 'You mentioned "$item". '
-            'May mga bagay na outside our control, and that is okay.';
-      default:
-        return 'You mentioned "$item". '
-            'Some outcomes are outside your control, and that is okay.';
-    }
-  }
-
-  String get _intro {
-    switch (_res?.language) {
-      case ResponseLanguage.tagalog:
-        return 'Narito ang maaari nating ayusin';
-      case ResponseLanguage.taglish:
-        return 'Here is what we can sort out';
-      default:
-        return 'Here is what we can sort out';
-    }
-  }
-
-  String get _description {
-    switch (_res?.language) {
-      case ResponseLanguage.tagalog:
-        return 'Batay sa ibinahagi mo, narito ang ilang paraan '
-            'upang maisaayos ang iyong mga iniisip.';
-      case ResponseLanguage.taglish:
-        return 'Based sa shinare mo, here are some ways '
-            'to organize your thoughts.';
-      default:
-        return 'Based on what you shared, here are some ways '
-            'to organize your concerns.';
-    }
-  }
-
-  String get _reflectionNote {
-    switch (_res?.language) {
-      case ResponseLanguage.tagalog:
-        return 'Mga mungkahi lamang ito upang matulungan kang magmuni-muni. '
-            'Ikaw pa rin ang makakapagpasya kung ano ang angkop sa iyo.';
-      case ResponseLanguage.taglish:
-        return 'These are suggestions para matulungan kang mag-reflect. '
-            'Ikaw pa rin ang magde-decide kung ano ang best para sa iyo.';
-      default:
-        return 'These suggestions are meant to help you reflect. '
-            'You can decide which ones make sense for your situation.';
-    }
-  }
+  static const _sectionColors = [
+    Color(0xFF3FB89C),
+    Color(0xFFF0B36E),
+    Color(0xFFB7A8F0),
+    Color(0xFF6ED6BF),
+  ];
 
   @override
   void dispose() {
+    _voice.transcribing.removeListener(_onTranscribing);
     _decay?.cancel();
-    _speech.cancel();
+    _voice.cancelListening();
     _text.dispose();
     super.dispose();
   }
@@ -571,7 +424,11 @@ class _LinawinPageState extends State<LinawinPage> {
         const SizedBox(height: 8),
         BtnRow(
           KButton(
-            _listening ? 'Stop talking' : 'Talk instead of typing',
+            _transcribing
+                ? 'Cancel'
+                : _listening
+                    ? 'Stop talking'
+                    : 'Talk instead of typing',
             _toggleTalk,
             ghost: true,
           ),
@@ -580,6 +437,10 @@ class _LinawinPageState extends State<LinawinPage> {
             _sort,
           ),
         ),
+        if (_transcribing) ...[
+          const SizedBox(height: 8),
+          const Sub('Transcribing your voice…'),
+        ],
         if (_sorting) ...[
           const SizedBox(height: 16),
           const Center(
@@ -593,7 +454,7 @@ class _LinawinPageState extends State<LinawinPage> {
         if (res != null) ...[
           const SizedBox(height: 16),
           Text(
-            _intro,
+            'Here is what I’m noticing',
             key: _resKey,
             style: TextStyle(
               fontSize: 17,
@@ -601,36 +462,42 @@ class _LinawinPageState extends State<LinawinPage> {
               color: p.ink,
             ),
           ),
-          const SizedBox(height: 6),
-          Sub(_description),
-          _Way(
-            color: const Color(0xFF3FB89C),
-            title: _actTitle,
-            items: res.act,
-            empty: _actEmpty,
-            suggestion: _actSuggestion(res),
-          ),
-          _Way(
-            color: const Color(0xFFF0B36E),
-            title: _laterTitle,
-            items: res.later,
-            empty: _laterEmpty,
-            suggestion: _laterSuggestion(res),
-          ),
-          _Way(
-            color: const Color(0xFFB7A8F0),
-            title: _controlTitle,
-            items: res.control,
-            empty: _controlEmpty,
-            suggestion: _controlSuggestion(res),
-          ),
+          if (res.summary.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Sub(res.summary),
+          ],
+          for (var i = 0; i < res.sections.length; i++)
+            _Way(
+              color: _sectionColors[i % _sectionColors.length],
+              section: res.sections[i],
+            ),
+          if (res.nextStep.isNotEmpty)
+            KCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const CardTitle('One small step'),
+                  Text(
+                    res.nextStep,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.45,
+                      fontWeight: FontWeight.w600,
+                      color: p.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 8),
-          Sub(_reflectionNote),
-          const SizedBox(height: 12),
-          KButton(
-            'Continue to Kasama',
-            () => router.go(KPage.kasama),
+          Sub(
+            _usedFallback
+                ? 'Offline mode: try again later for a fuller breakdown.'
+                : 'These are suggestions to help you reflect. You decide '
+                    'what fits you.',
           ),
+          const SizedBox(height: 12),
+          KButton('Continue to Kasama', () => router.go(KPage.kasama)),
         ],
         const SizedBox(height: 12),
         BtnRow(
@@ -652,18 +519,9 @@ class _LinawinPageState extends State<LinawinPage> {
 
 class _Way extends StatelessWidget {
   final Color color;
-  final String title;
-  final List<String> items;
-  final String empty;
-  final String suggestion;
+  final SortSection section;
 
-  const _Way({
-    required this.color,
-    required this.title,
-    required this.items,
-    required this.empty,
-    required this.suggestion,
-  });
+  const _Way({required this.color, required this.section});
 
   @override
   Widget build(BuildContext context) {
@@ -676,33 +534,41 @@ class _Way extends StatelessWidget {
           Container(
             width: 10,
             height: 10,
-            margin: const EdgeInsets.only(
-              top: 5,
-              right: 10,
-            ),
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
+            margin: const EdgeInsets.only(top: 5, right: 10),
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CardTitle(title),
-                Sub(
-                  items.isEmpty ? empty : items.join(' · '),
-                  size: 13,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  suggestion,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: p.ink,
-                  ),
-                ),
+                CardTitle(section.title),
+                const SizedBox(height: 4),
+                if (section.kind == 'text')
+                  Text(
+                    section.items.join(' '),
+                    style: TextStyle(fontSize: 13.5, height: 1.45, color: p.ink),
+                  )
+                else
+                  for (final item in section.items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('•  ', style: TextStyle(color: color)),
+                          Expanded(
+                            child: Text(
+                              item,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                height: 1.4,
+                                color: p.ink,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
               ],
             ),
           ),
