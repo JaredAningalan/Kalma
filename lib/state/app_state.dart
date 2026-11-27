@@ -53,6 +53,8 @@ class AppRouter extends ChangeNotifier {
 
   String? pendingVoiceText;
 
+  bool startChatInVoiceMode = false;
+
   void go(KPage page) {
     if (page == current) return;
 

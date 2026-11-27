@@ -65,15 +65,18 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
   }
 
   Widget _buildMoodGrid(KPalette colors) {
+    final textScale =
+        MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.6).toDouble();
+
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _moods.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        mainAxisExtent: 96,
+        mainAxisExtent: 108 * textScale,
       ),
       itemBuilder: (context, index) {
         final mood = _moods[index];

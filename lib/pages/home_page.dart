@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../services/ai_service.dart';
 import '../services/orb_message_service.dart';
 import '../services/wellness_service.dart';
 import '../state/app_state.dart';
@@ -34,6 +35,8 @@ class _HomePageState extends State<HomePage> {
 
   bool _suggestionsOpen = false;
 
+  String? _aiLine;
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +51,7 @@ class _HomePageState extends State<HomePage> {
 
       if (doc == null) {
         setState(() => _moodLoaded = true);
+        _loadAiLine();
         return;
       }
 
@@ -70,10 +74,22 @@ class _HomePageState extends State<HomePage> {
         _checkedInToday = today;
         _moodLoaded = true;
       });
+      _loadAiLine();
     } catch (_) {
       if (!mounted) return;
       setState(() => _moodLoaded = true);
     }
+  }
+
+  Future<void> _loadAiLine() async {
+    final line = await AiService.instance.orbLine(
+      now: DateTime.now(),
+      latestMood: _mood,
+      intensity: _mood == null ? null : _intensity,
+      checkedInToday: _checkedInToday,
+    );
+    if (!mounted || line == null) return;
+    setState(() => _aiLine = line);
   }
 
   @override
@@ -81,17 +97,36 @@ class _HomePageState extends State<HomePage> {
     final p = KPalette.of(context);
     final router = AppRouter.instance;
 
-    final message = OrbMessageService.forHome(
-      now: DateTime.now(),
-      latestMood: _mood,
-      checkedInToday: _checkedInToday,
-    );
+    final message = _aiLine ??
+        OrbMessageService.forHome(
+          now: DateTime.now(),
+          latestMood: _mood,
+          checkedInToday: _checkedInToday,
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _OrbBubble(message: message),
-        const SizedBox(height: 22),
+        const SizedBox(height: 10),
+        Center(
+          child: TextButton.icon(
+            onPressed: () {
+              router.startChatInVoiceMode = true;
+              router.go(KPage.chat);
+            },
+            icon: Icon(Icons.mic_rounded, color: p.pr, size: 20),
+            label: Text(
+              'Tap to talk with Kalma',
+              style: TextStyle(
+                color: p.pr,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
 
         _SectionHeading(
           p: p,
