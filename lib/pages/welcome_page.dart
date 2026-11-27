@@ -308,15 +308,6 @@ class _WelcomePageState extends State<WelcomePage>
                                       ),
                                     ),
                                     Positioned(
-                                      bottom: 35 + offset,
-                                      left: 62,
-                                      child: Icon(
-                                        Icons.eco_rounded,
-                                        size: 23,
-                                        color: accent.withValues(alpha: 0.75),
-                                      ),
-                                    ),
-                                    Positioned(
                                       bottom: 55 - offset,
                                       right: 54,
                                       child: Icon(
@@ -361,7 +352,7 @@ class _WelcomePageState extends State<WelcomePage>
                                 },
                                 child: Image.asset(
                                   mascotImage,
-                                  height: 220,
+                                  height: 185,
                                   width: double.infinity,
                                   fit: BoxFit.contain,
                                   errorBuilder: (

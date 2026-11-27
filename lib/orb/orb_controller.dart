@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import 'orb_modes.dart';
@@ -16,29 +17,84 @@ class OrbController extends ChangeNotifier {
   static final OrbController instance = OrbController._();
 
   final ValueNotifier<OrbMode> modeN = ValueNotifier(OrbMode.idle);
+
   OrbMode get mode => modeN.value;
 
   double amp = 0;
   bool demo = false;
-
   double t = 0;
   double effAmp = 0;
   List<double> rgb = [63, 184, 156];
   double alpha = 1;
+
+  double breathingScale = 1;
+  double _breathingElapsed = 0;
+  bool _breathingActive = false;
+
+  double get breathingElapsed => _breathingElapsed;
 
   final Map<OrbMode, double> weights = {
     for (final m in OrbMode.values) m: m == OrbMode.idle ? 1.0 : 0.0,
   };
 
   final List<OrbRing> rings = [];
+
   double _ringT = 0;
 
   void setMode(OrbMode m) {
-    if (modeN.value != m) modeN.value = m;
+    if (modeN.value != m) {
+      modeN.value = m;
+    }
+  }
+
+  void startBreathing({double elapsed = 0}) {
+    _breathingElapsed = math.max(0, elapsed);
+    _breathingActive = true;
+    _updateBreathingScale();
+    notifyListeners();
+  }
+
+  void pauseBreathing() {
+    _breathingActive = false;
+    notifyListeners();
+  }
+
+  void resetBreathing() {
+    _breathingActive = false;
+    _breathingElapsed = 0;
+    breathingScale = 1;
+    notifyListeners();
+  }
+
+  void _updateBreathingScale() {
+    const inhaleDuration = 4.0;
+    const exhaleDuration = 4.0;
+    const cycleDuration = inhaleDuration + exhaleDuration;
+
+    final cycle = _breathingElapsed % cycleDuration;
+
+    if (cycle < inhaleDuration) {
+      final progress = cycle / inhaleDuration;
+      final eased = progress * progress * (3 - 2 * progress);
+
+      breathingScale = 0.78 + (1.18 - 0.78) * eased;
+    } else {
+      final progress = (cycle - inhaleDuration) / exhaleDuration;
+      final eased = progress * progress * (3 - 2 * progress);
+
+      breathingScale = 1.18 - (1.18 - 0.78) * eased;
+    }
   }
 
   void tick(double dt, {bool reduceMotion = false}) {
-    t += dt * (reduceMotion ? 0.25 : 1);
+    final step = dt * (reduceMotion ? 0.25 : 1);
+
+    t += step;
+
+    if (_breathingActive) {
+      _breathingElapsed += dt;
+      _updateBreathingScale();
+    }
 
     effAmp = math.max(
       amp,
@@ -59,12 +115,15 @@ class OrbController extends ChangeNotifier {
 
     for (final m in OrbMode.values) {
       final w = weights[m]!;
+
       if (w == 0) continue;
 
       final info = modeInfo[m]!;
+
       c[0] += w * info.r;
       c[1] += w * info.g;
       c[2] += w * info.b;
+
       al += w *
           (m == OrbMode.silent
               ? 0

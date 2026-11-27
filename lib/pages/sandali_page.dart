@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../orb/orb_controller.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
@@ -17,36 +18,36 @@ class SandaliPage extends StatefulWidget {
 class _SandaliPageState extends State<SandaliPage> {
   static const int _sessionDuration = 120;
 
-  static const List<Map<String, String>> _groundingSteps = [
+  static const List<Map<String, dynamic>> _groundingSteps = [
     {
       'number': '5',
       'sense': 'things you can SEE',
       'prompt': 'Look around. Notice five things you can see.',
-      'icon': '👀',
+      'icon': Icons.visibility_rounded,
     },
     {
       'number': '4',
       'sense': 'things you can FEEL',
       'prompt': 'Notice four things you can physically feel.',
-      'icon': '🤲',
+      'icon': Icons.touch_app_rounded,
     },
     {
       'number': '3',
       'sense': 'things you can HEAR',
       'prompt': 'Listen carefully for three different sounds.',
-      'icon': '👂',
+      'icon': Icons.hearing_rounded,
     },
     {
       'number': '2',
       'sense': 'things you can SMELL',
       'prompt': 'Notice two things you can smell.',
-      'icon': '🌿',
+      'icon': Icons.air_rounded,
     },
     {
       'number': '1',
       'sense': 'thing you can TASTE',
       'prompt': 'Notice one thing you can taste.',
-      'icon': '🍃',
+      'icon': Icons.restaurant_rounded,
     },
   ];
 
@@ -62,26 +63,14 @@ class _SandaliPageState extends State<SandaliPage> {
   final List<TextEditingController> _groundingControllers =
       List.generate(5, (_) => TextEditingController());
 
-  String get _breathingPhase {
-    final cycle = _elapsed % 14;
-
-    if (cycle < 4) return 'Breathe in';
-    if (cycle < 6) return 'Hold gently';
-    if (cycle < 12) return 'Breathe out';
-    return 'Rest';
+  String _phaseFor(double elapsed) {
+    return elapsed % 8 < 4 ? 'Breathe in' : 'Breathe out';
   }
 
-  String get _breathingInstruction {
-    switch (_breathingPhase) {
-      case 'Breathe in':
-        return 'Let the shape open slowly.';
-      case 'Hold gently':
-        return 'Pause comfortably. No need to force it.';
-      case 'Breathe out':
-        return 'Let your breath leave gently.';
-      default:
-        return 'Rest before the next breath.';
-    }
+  String _instructionFor(String phase) {
+    return phase == 'Breathe in'
+        ? 'Slowly breathe in as the flower expands.'
+        : 'Slowly breathe out as the flower shrinks.';
   }
 
   String _formatTime(int seconds) {
@@ -102,8 +91,10 @@ class _SandaliPageState extends State<SandaliPage> {
       _elapsed = 0;
     });
 
+    OrbController.instance.startBreathing();
+
     _timer = Timer.periodic(
-      const Duration(seconds: 1),
+      const Duration(milliseconds: 100),
       (_) => _tick(),
     );
   }
@@ -116,14 +107,19 @@ class _SandaliPageState extends State<SandaliPage> {
 
     setState(() => _running = true);
 
+    OrbController.instance.startBreathing(
+      elapsed: _elapsed.toDouble(),
+    );
+
     _timer = Timer.periodic(
-      const Duration(seconds: 1),
+      const Duration(milliseconds: 100),
       (_) => _tick(),
     );
   }
 
   void _pauseSession() {
     _timer?.cancel();
+    OrbController.instance.pauseBreathing();
 
     setState(() => _running = false);
   }
@@ -131,8 +127,12 @@ class _SandaliPageState extends State<SandaliPage> {
   void _tick() {
     if (!mounted) return;
 
-    if (_remaining <= 1) {
+    final elapsed = OrbController.instance.breathingElapsed.floor();
+    final remaining = (_sessionDuration - elapsed).clamp(0, _sessionDuration);
+
+    if (remaining <= 0) {
       _timer?.cancel();
+      OrbController.instance.resetBreathing();
 
       setState(() {
         _remaining = 0;
@@ -144,14 +144,17 @@ class _SandaliPageState extends State<SandaliPage> {
       return;
     }
 
-    setState(() {
-      _remaining--;
-      _elapsed++;
-    });
+    if (elapsed != _elapsed || remaining != _remaining) {
+      setState(() {
+        _elapsed = elapsed;
+        _remaining = remaining;
+      });
+    }
   }
 
   void _finishSession() {
     _timer?.cancel();
+    OrbController.instance.resetBreathing();
 
     setState(() {
       _running = false;
@@ -161,9 +164,93 @@ class _SandaliPageState extends State<SandaliPage> {
     });
   }
 
+  Widget _sessionControls() {
+    if (!_running && !_completed && _remaining == _sessionDuration) {
+      return SizedBox(
+        width: double.infinity,
+        height: 42,
+        child: ElevatedButton.icon(
+          onPressed: _startSession,
+          icon: const Icon(Icons.play_arrow_rounded, size: 19),
+          label: const Text('Start breathing'),
+        ),
+      );
+    }
+
+    if (_running) {
+      return Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 42,
+              child: OutlinedButton.icon(
+                onPressed: _pauseSession,
+                icon: const Icon(Icons.pause_rounded, size: 18),
+                label: const Text('Pause'),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SizedBox(
+              height: 42,
+              child: ElevatedButton.icon(
+                onPressed: _finishSession,
+                icon: const Icon(Icons.stop_rounded, size: 18),
+                label: const Text('Finish'),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (!_completed && _remaining < _sessionDuration) {
+      return Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 42,
+              child: ElevatedButton.icon(
+                onPressed: _resumeSession,
+                icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                label: const Text('Resume'),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SizedBox(
+              height: 42,
+              child: OutlinedButton(
+                onPressed: _finishSession,
+                child: const Text('End session'),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (_completed) {
+      return SizedBox(
+        width: double.infinity,
+        height: 42,
+        child: ElevatedButton.icon(
+          onPressed: _startSession,
+          icon: const Icon(Icons.replay_rounded, size: 19),
+          label: const Text('Start again'),
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
+    OrbController.instance.resetBreathing();
 
     for (final controller in _groundingControllers) {
       controller.dispose();
@@ -188,167 +275,122 @@ class _SandaliPageState extends State<SandaliPage> {
         const Sub(
           'Follow a gentle rhythm. No need to force a deep breath.',
         ),
-        const SizedBox(height: 18),
-        const CardTitle('Guided Breathing'),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         KCard(
-          child: Column(
-            children: [
-              Text(
-                _completed
-                    ? 'Well done!'
-                    : _running
-                        ? _breathingPhase
-                        : 'Take a moment for yourself',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  color: p.ink,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _completed
-                    ? 'Your breathing session is complete.'
-                    : _running
-                        ? _breathingInstruction
-                        : 'Begin whenever you feel ready.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: p.mu,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 22),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 700),
-                curve: Curves.easeInOut,
-                width: _running && _breathingPhase == 'Breathe in'
-                    ? 125
-                    : _running && _breathingPhase == 'Breathe out'
-                        ? 85
-                        : 105,
-                height: _running && _breathingPhase == 'Breathe in'
-                    ? 125
-                    : _running && _breathingPhase == 'Breathe out'
-                        ? 85
-                        : 105,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: p.soft,
-                  border: Border.all(
-                    color: p.pr.withValues(alpha: 0.35),
-                    width: 2,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _completed ? 'Well done!' : 'Take a moment for yourself',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: p.ink,
                   ),
                 ),
-                child: Icon(
-                  Icons.spa_rounded,
-                  size: 42,
-                  color: p.pr,
-                ),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                _formatTime(_remaining),
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  color: p.ink,
-                  fontFeatures: const [
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 7,
-                  backgroundColor: p.ln,
-                  color: p.pr,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Two-minute breathing session',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: p.mu,
-                ),
-              ),
-              const SizedBox(height: 18),
-              if (!_running && !_completed)
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _startSession,
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Start breathing'),
+                const SizedBox(height: 3),
+                if (_running)
+                  ListenableBuilder(
+                    listenable: OrbController.instance,
+                    builder: (context, child) {
+                      final phase = _phaseFor(
+                        OrbController.instance.breathingElapsed,
+                      );
+
+                      return Column(
+                        children: [
+                          Text(
+                            _instructionFor(phase),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: p.mu,
+                              height: 1.2,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            phase,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: p.pr,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  )
+                else
+                  Text(
+                    _completed
+                        ? 'Your breathing session is complete.'
+                        : 'Begin whenever you feel ready. Follow the flower.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: p.mu,
+                      height: 1.2,
+                    ),
+                  ),
+                const SizedBox(height: 3),
+                Text(
+                  _formatTime(_remaining),
+                  style: TextStyle(
+                    fontSize: 27,
+                    fontWeight: FontWeight.w800,
+                    color: p.ink,
+                    fontFeatures: const [
+                      FontFeature.tabularFigures(),
+                    ],
                   ),
                 ),
-              if (_running)
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _pauseSession,
-                        icon: const Icon(Icons.pause_rounded),
-                        label: const Text('Pause'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: _finishSession,
-                        icon: const Icon(Icons.stop_rounded),
-                        label: const Text('Finish'),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 4,
+                    backgroundColor: p.ln,
+                    color: p.pr,
+                  ),
                 ),
-              if (!_running && _remaining < _sessionDuration)
-                Row(
-                  children: [
-                    if (!_completed)
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: _resumeSession,
-                          icon: const Icon(Icons.play_arrow_rounded),
-                          label: const Text('Resume'),
-                        ),
-                      ),
-                    if (!_completed) const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _finishSession,
-                        child: Text(
-                          _completed ? 'Start again' : 'End session',
-                        ),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 4),
+                Text(
+                  'Two-minute breathing session',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: p.mu,
+                  ),
                 ),
-            ],
+                const SizedBox(height: 9),
+                _sessionControls(),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         const CardTitle('5-4-3-2-1 Grounding'),
         const Sub(
           'Bring your attention gently back to the present moment.',
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         KCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Text(
-                    currentGrounding['icon']!,
-                    style: const TextStyle(fontSize: 30),
+                  Icon(
+                    currentGrounding['icon'] as IconData,
+                    size: 30,
+                    color: p.pr,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -366,7 +408,7 @@ class _SandaliPageState extends State<SandaliPage> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          currentGrounding['prompt']!,
+                          currentGrounding['prompt'] as String,
                           style: TextStyle(
                             color: p.mu,
                             fontSize: 12,
@@ -441,15 +483,15 @@ class _SandaliPageState extends State<SandaliPage> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         const Note(
           'You can pause, skip an exercise, or leave anytime. '
           'Breathe comfortably at your own pace.',
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         BtnRow(
           KButton(
-            'Pause',
+            'Back',
             () => r.go(KPage.home),
             ghost: true,
           ),

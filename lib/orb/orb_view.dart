@@ -63,8 +63,12 @@ class _OrbViewState extends State<OrbView> with SingleTickerProviderStateMixin {
 
 int _b(double v) => v.round().clamp(0, 255).toInt();
 
-Color _col(List<double> v, double o) =>
-    Color.fromRGBO(_b(v[0]), _b(v[1]), _b(v[2]), o.clamp(0.0, 1.0).toDouble());
+Color _col(List<double> v, double o) => Color.fromRGBO(
+      _b(v[0]),
+      _b(v[1]),
+      _b(v[2]),
+      o.clamp(0.0, 1.0).toDouble(),
+    );
 
 class _OrbPainter extends CustomPainter {
   _OrbPainter(this.c) : super(repaint: c);
@@ -100,10 +104,12 @@ class _OrbPainter extends CustomPainter {
 
       for (final m in OrbMode.values) {
         final w = c.weights[m]!;
-        if (w > 0.002) r += w * orbShape(m, a, c.t, c.effAmp);
+        if (w > 0.002) {
+          r += w * orbShape(m, a, c.t, c.effAmp);
+        }
       }
 
-      r *= b;
+      r *= b * c.breathingScale;
 
       final px = cc + r * math.cos(a);
       final py = cc + r * math.sin(a);
@@ -122,21 +128,35 @@ class _OrbPainter extends CustomPainter {
         path,
         Paint()
           ..color = _col(rgb, 0.5 * al)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, s * 0.045),
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            s * 0.045,
+          ),
       );
 
-      final light = [for (final v in rgb) v + (255 - v) * 0.55];
+      final light = [
+        for (final v in rgb) v + (255 - v) * 0.55,
+      ];
       const deep = [27.0, 94.0, 75.0];
-      final dark = [for (var i = 0; i < 3; i++) rgb[i] * 0.5 + deep[i] * 0.5];
+      final dark = [
+        for (var i = 0; i < 3; i++) rgb[i] * 0.5 + deep[i] * 0.5,
+      ];
 
       final shader = ui.Gradient.radial(
         Offset(cc - b * 0.28, cc - b * 0.32),
         b * 1.3,
-        [_col(light, al), _col(rgb, al), _col(dark, al)],
+        [
+          _col(light, al),
+          _col(rgb, al),
+          _col(dark, al),
+        ],
         [0.0, 0.5, 1.0],
       );
 
-      canvas.drawPath(path, Paint()..shader = shader);
+      canvas.drawPath(
+        path,
+        Paint()..shader = shader,
+      );
     }
 
     canvas.drawPath(

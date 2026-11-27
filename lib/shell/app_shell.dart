@@ -210,6 +210,7 @@ class _AppShellState extends State<AppShell> {
         final isDark = Theme.of(context).brightness == Brightness.dark;
 
         final showOrb = page != KPage.profile && page != KPage.settings;
+
         final isProfile = page == KPage.profile || page == KPage.settings;
 
         return PopScope(
@@ -272,7 +273,9 @@ class _AppShellState extends State<AppShell> {
                           ),
                           child: Center(
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 460),
+                              constraints: const BoxConstraints(
+                                maxWidth: 460,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -284,7 +287,9 @@ class _AppShellState extends State<AppShell> {
                                     const SizedBox(height: 12),
                                   ],
                                   AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 350),
+                                    duration: const Duration(
+                                      milliseconds: 350,
+                                    ),
                                     layoutBuilder: (current, previous) {
                                       return Stack(
                                         alignment: Alignment.topCenter,
@@ -294,7 +299,10 @@ class _AppShellState extends State<AppShell> {
                                         ],
                                       );
                                     },
-                                    transitionBuilder: (child, animation) {
+                                    transitionBuilder: (
+                                      child,
+                                      animation,
+                                    ) {
                                       return FadeTransition(
                                         opacity: animation,
                                         child: SlideTransition(
@@ -312,7 +320,11 @@ class _AppShellState extends State<AppShell> {
                                         padding: isProfile
                                             ? EdgeInsets.zero
                                             : const EdgeInsets.fromLTRB(
-                                                20, 18, 20, 28),
+                                                20,
+                                                18,
+                                                20,
+                                                28,
+                                              ),
                                         child: _pageFor(page),
                                       ),
                                     ),
@@ -353,14 +365,19 @@ class _Header extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.sf.withValues(alpha: 0.55),
         border: Border(
-          bottom: BorderSide(color: p.ln.withValues(alpha: 0.45)),
+          bottom: BorderSide(
+            color: p.ln.withValues(alpha: 0.45),
+          ),
         ),
       ),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 8,
+            ),
             child: SizedBox(
               height: 58,
               child: Row(
@@ -391,7 +408,10 @@ class _Header extends StatelessWidget {
                       fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) {
                         debugPrint('Kalma logo image error: $error');
-                        return const SizedBox(width: 105, height: 45);
+                        return const SizedBox(
+                          width: 105,
+                          height: 45,
+                        );
                       },
                     ),
                   ),
@@ -460,7 +480,11 @@ class _Tabs extends StatelessWidget {
 
     const tabs = [
       (KPage.home, 'Home', Icons.home_rounded),
-      (KPage.sandali, 'Sandali', Icons.pause_circle_outline_rounded),
+      (
+        KPage.sandali,
+        'Sandali',
+        Icons.pause_circle_outline_rounded,
+      ),
       (KPage.linawin, 'Linawin', Icons.edit_note_rounded),
       (KPage.kasama, 'Kasama', Icons.favorite_border_rounded),
     ];
@@ -469,7 +493,9 @@ class _Tabs extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.sf.withValues(alpha: 0.78),
         border: Border(
-          top: BorderSide(color: p.ln.withValues(alpha: 0.65)),
+          top: BorderSide(
+            color: p.ln.withValues(alpha: 0.65),
+          ),
         ),
       ),
       child: Center(
@@ -482,14 +508,18 @@ class _Tabs extends StatelessWidget {
                 for (final tab in tabs)
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                      ),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(15),
                         onTap: () {
                           AppRouter.instance.go(tab.$1);
                         },
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
+                          duration: const Duration(
+                            milliseconds: 220,
+                          ),
                           curve: Curves.easeInOut,
                           height: 58,
                           decoration: BoxDecoration(
