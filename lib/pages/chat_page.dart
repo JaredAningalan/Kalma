@@ -25,22 +25,27 @@ class _ChatPageState extends State<ChatPage> {
   late final AiChatSession _chat;
 
   bool _isSending = false;
-
   bool _speakReplies = true;
-
   bool _voiceMode = false;
   bool _listening = false;
   bool _speaking = false;
 
   int _micErrors = 0;
-
   int _emptyTurns = 0;
 
   final List<({String text, bool me})> _msgs = [];
 
+  static const Duration _minimumPreparingDuration =
+      Duration(milliseconds: 1500);
+
+  static const Duration _minimumMutedRespondingDuration = Duration(seconds: 3);
+
   @override
   void initState() {
     super.initState();
+
+    _orb.setMode(OrbMode.idle);
+
     _chat = AiService.instance.startChat();
     _voice.transcribing.addListener(_onTranscribing);
 
@@ -65,17 +70,24 @@ class _ChatPageState extends State<ChatPage> {
     if (mounted) setState(() {});
   }
 
-  // ---------------------------------------------------------------- safety
+  Future<void> _keepPreparingVisible(DateTime startedAt) async {
+    final elapsed = DateTime.now().difference(startedAt);
+    final remaining = _minimumPreparingDuration - elapsed;
+
+    if (remaining > Duration.zero) {
+      await Future.delayed(remaining);
+    }
+  }
 
   Future<void> _goSafety() async {
     _voiceMode = false;
     await _voice.cancelListening();
     await _voice.stopSpeaking();
+
     if (!mounted) return;
+
     AppRouter.instance.go(KPage.safety);
   }
-
-  // --------------------------------------------------------------- sending
 
   Future<void> _send([String? override]) async {
     final v = (override ?? _text.text).trim();
@@ -92,13 +104,17 @@ class _ChatPageState extends State<ChatPage> {
       _msgs.add((text: v, me: true));
       _isSending = true;
     });
+
     _text.clear();
+
+    final preparingStartedAt = DateTime.now();
     _orb.setMode(OrbMode.think);
 
     String? spoken;
 
     try {
       final reply = await _chat.send(v);
+
       if (!mounted) return;
 
       if (reply.crisis) {
@@ -106,60 +122,84 @@ class _ChatPageState extends State<ChatPage> {
         return;
       }
 
+      await _keepPreparingVisible(preparingStartedAt);
+
+      if (!mounted) return;
+
       setState(() => _msgs.add((text: reply.text, me: false)));
       spoken = reply.text;
     } on AiUnavailable {
+      await _keepPreparingVisible(preparingStartedAt);
+
       if (!mounted) return;
+
       final detail = kDebugMode && AiService.lastError != null
           ? '\n\n[debug] ${AiService.lastError}'
           : '';
+
       setState(() {
         _msgs.add((
           text: 'Hindi ako makakonekta sa ngayon. '
               'Subukan natin ulit mamaya.$detail',
           me: false,
         ));
+        _voiceMode = false;
       });
-      _voiceMode = false;
     } catch (_) {
+      await _keepPreparingVisible(preparingStartedAt);
+
       if (!mounted) return;
+
       setState(() {
         _msgs.add((
           text: 'Something went wrong. Please try again.',
           me: false,
         ));
+        _voiceMode = false;
       });
-      _voiceMode = false;
     } finally {
-      if (mounted) setState(() => _isSending = false);
+      if (mounted) {
+        setState(() => _isSending = false);
+      }
     }
 
     if (!mounted) return;
 
-    if (spoken != null && _speakReplies) {
+    if (spoken == null) {
+      _orb.setMode(OrbMode.idle);
+      return;
+    }
+
+    if (_speakReplies) {
       await _speak(spoken);
     } else {
       _orb.setMode(OrbMode.speak);
+      await Future.delayed(_minimumMutedRespondingDuration);
     }
 
-    if (mounted && _voiceMode) {
-      await Future.delayed(const Duration(milliseconds: 700));
-      if (mounted && _voiceMode && !_isSending && !_listening) {
+    if (!mounted) return;
+
+    if (_voiceMode) {
+      if (!_listening && !_isSending) {
         _listenOnce();
       }
+    } else {
+      _orb.setMode(OrbMode.idle);
     }
   }
 
   Future<void> _speak(String text) async {
     if (!mounted) return;
+
     setState(() => _speaking = true);
     _orb.setMode(OrbMode.speak);
+
     await _voice.speak(text);
+
     if (!mounted) return;
+
     setState(() => _speaking = false);
   }
-
-  // ----------------------------------------------------------------- voice
 
   Future<void> _listenOnce() async {
     if (!mounted || _listening || _isSending) return;
@@ -194,6 +234,7 @@ class _ChatPageState extends State<ChatPage> {
           _send(transcript);
         } else if (_voiceMode) {
           _emptyTurns++;
+
           if (_emptyTurns >= 3) {
             _endVoiceAfterSilence();
           } else {
@@ -205,14 +246,13 @@ class _ChatPageState extends State<ChatPage> {
           }
         } else {
           _text.clear();
-          _orb.setMode(OrbMode.speak);
+          _orb.setMode(OrbMode.idle);
         }
       },
       onStopped: () {},
       onError: (e) {
         final error = e.toLowerCase();
-        final benign =
-            error.contains('no_match') || error.contains('timeout');
+        final benign = error.contains('no_match') || error.contains('timeout');
 
         if (benign || !mounted) return;
 
@@ -222,6 +262,7 @@ class _ChatPageState extends State<ChatPage> {
         final fatal = error.contains('permission') ||
             error.contains('not_available') ||
             error.contains('not available');
+
         final transcriptionFailed = error.contains('transcription');
 
         if (transcriptionFailed && !fatal && _micErrors < 3 && _voiceMode) {
@@ -234,12 +275,14 @@ class _ChatPageState extends State<ChatPage> {
 
         if (fatal || _micErrors >= 3 || !_voiceMode) {
           _micErrors = 0;
+
           setState(() {
             _voiceMode = false;
             _listening = false;
           });
 
-          _orb.setMode(OrbMode.speak);
+          _orb.setMode(OrbMode.idle);
+
           showToast(
             context,
             fatal
@@ -263,7 +306,8 @@ class _ChatPageState extends State<ChatPage> {
         _voiceMode = false;
       });
 
-      _orb.setMode(OrbMode.speak);
+      _orb.setMode(OrbMode.idle);
+
       showToast(
         context,
         'Voice input could not start. You can type instead.',
@@ -273,11 +317,13 @@ class _ChatPageState extends State<ChatPage> {
 
   void _endVoiceAfterSilence() {
     _emptyTurns = 0;
+
     setState(() {
       _voiceMode = false;
       _listening = false;
     });
-    _orb.setMode(OrbMode.speak);
+
+    _orb.setMode(OrbMode.idle);
 
     showToast(
       context,
@@ -294,20 +340,27 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _toggleVoiceMode() async {
     if (_voiceMode) {
       setState(() => _voiceMode = false);
+
       await _voice.cancelListening();
       await _voice.stopSpeaking();
+
       if (mounted) {
         setState(() {
           _listening = false;
           _speaking = false;
         });
-        _orb.setMode(OrbMode.speak);
+
+        _orb.setMode(OrbMode.idle);
       }
+
       return;
     }
+
     _emptyTurns = 0;
     _micErrors = 0;
+
     setState(() => _voiceMode = true);
+
     _listenOnce();
   }
 
@@ -320,8 +373,6 @@ class _ChatPageState extends State<ChatPage> {
     _text.dispose();
     super.dispose();
   }
-
-  // ----------------------------------------------------------------- build
 
   String get _status {
     if (_transcribing) return 'Transcribing…';
@@ -342,8 +393,6 @@ class _ChatPageState extends State<ChatPage> {
         const H1('I’m listening.'),
         const Sub('Say as much or as little as you want.'),
         const SizedBox(height: 10),
-
-        // Voice controls
         Row(
           children: [
             Expanded(
@@ -380,7 +429,6 @@ class _ChatPageState extends State<ChatPage> {
             ),
           ),
         const SizedBox(height: 12),
-
         for (final m in _msgs)
           Align(
             alignment: m.me ? Alignment.centerRight : Alignment.centerLeft,
@@ -403,9 +451,7 @@ class _ChatPageState extends State<ChatPage> {
               ),
             ),
           ),
-
         const SizedBox(height: 5),
-
         Row(
           children: [
             Expanded(
@@ -436,12 +482,10 @@ class _ChatPageState extends State<ChatPage> {
             ),
           ],
         ),
-
         const Note(
           'Kalma is a support tool, not therapy. '
           'It doesn’t diagnose or replace professional help.',
         ),
-
         KLink('I need a person now', _goSafety),
       ],
     );

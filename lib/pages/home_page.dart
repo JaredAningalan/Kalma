@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../orb/orb_controller.dart';
+import '../orb/orb_modes.dart';
 import '../services/ai_service.dart';
 import '../services/orb_message_service.dart';
 import '../services/wellness_service.dart';
@@ -74,6 +76,7 @@ class _HomePageState extends State<HomePage> {
         _checkedInToday = today;
         _moodLoaded = true;
       });
+
       _loadAiLine();
     } catch (_) {
       if (!mounted) return;
@@ -88,7 +91,9 @@ class _HomePageState extends State<HomePage> {
       intensity: _mood == null ? null : _intensity,
       checkedInToday: _checkedInToday,
     );
+
     if (!mounted || line == null) return;
+
     setState(() => _aiLine = line);
   }
 
@@ -107,38 +112,127 @@ class _HomePageState extends State<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _OrbBubble(message: message),
-        const SizedBox(height: 10),
+        ValueListenableBuilder<OrbMode>(
+          valueListenable: OrbController.instance.modeN,
+          builder: (context, mode, _) {
+            final info = modeInfo[mode]!;
+
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Column(
+                children: [
+                  Text(
+                    info.name,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      letterSpacing: 0.8,
+                      fontWeight: FontWeight.w700,
+                      color: p.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    info.desc,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: p.mu,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 13),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 330),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              child: Stack(
+                key: ValueKey(message),
+                alignment: Alignment.topCenter,
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    top: 0,
+                    child: CustomPaint(
+                      size: const Size(22, 12),
+                      painter: _SpeechBubbleTailPainter(
+                        fillColor: p.sf.withValues(alpha: 0.95),
+                        borderColor: p.ln,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 15,
+                    ),
+                    decoration: BoxDecoration(
+                      color: p.sf.withValues(alpha: 0.95),
+                      borderRadius: BorderRadius.circular(17),
+                      border: Border.all(color: p.ln),
+                    ),
+                    child: Text(
+                      message,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 14,
+                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
         Center(
           child: TextButton.icon(
             onPressed: () {
               router.startChatInVoiceMode = true;
               router.go(KPage.chat);
             },
-            icon: Icon(Icons.mic_rounded, color: p.pr, size: 20),
+            icon: Icon(Icons.mic_rounded, color: p.pr, size: 19),
             label: Text(
               'Tap to talk with Kalma',
               style: TextStyle(
                 color: p.pr,
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
-
+        const SizedBox(height: 5),
         _SectionHeading(
           p: p,
           title: 'What would you like help with?',
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Row(
           children: [
             _ShortcutTile(
+              icon: Icons.air_rounded,
+              label: 'Help me calm down',
+              filled: true,
+              onTap: () => router.go(KPage.sandali),
+            ),
+            const SizedBox(width: 9),
+            _ShortcutTile(
               icon: Icons.edit_note_rounded,
               label: 'Organize my thoughts',
-              filled: true,
               onTap: () => router.go(KPage.linawin),
             ),
             const SizedBox(width: 9),
@@ -147,16 +241,9 @@ class _HomePageState extends State<HomePage> {
               label: 'Talk about it',
               onTap: () => router.go(KPage.chat),
             ),
-            const SizedBox(width: 9),
-            _ShortcutTile(
-              icon: Icons.air_rounded,
-              label: 'Help me calm down',
-              onTap: () => router.go(KPage.sandali),
-            ),
           ],
         ),
-        const SizedBox(height: 26),
-
+        const SizedBox(height: 22),
         _SectionHeading(
           p: p,
           title: 'Your Wellness Tools',
@@ -350,7 +437,10 @@ class _HomePageState extends State<HomePage> {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: p.ln),
@@ -442,6 +532,43 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
+class _SpeechBubbleTailPainter extends CustomPainter {
+  final Color fillColor;
+  final Color borderColor;
+
+  const _SpeechBubbleTailPainter({
+    required this.fillColor,
+    required this.borderColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(size.width / 2, 0)
+      ..lineTo(size.width, size.height)
+      ..close();
+
+    final fillPaint = Paint()
+      ..color = fillColor
+      ..style = PaintingStyle.fill;
+
+    final borderPaint = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+
+    canvas.drawPath(path, fillPaint);
+    canvas.drawPath(path, borderPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpeechBubbleTailPainter oldDelegate) {
+    return oldDelegate.fillColor != fillColor ||
+        oldDelegate.borderColor != borderColor;
+  }
+}
+
 class _SectionHeading extends StatelessWidget {
   final KPalette p;
   final String title;
@@ -468,7 +595,10 @@ class _SectionHeading extends StatelessWidget {
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 4),
-          Text(subtitle!, style: TextStyle(color: p.mu, fontSize: 12)),
+          Text(
+            subtitle!,
+            style: TextStyle(color: p.mu, fontSize: 12),
+          ),
         ],
       ],
     );
@@ -492,6 +622,7 @@ class _ShortcutTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = KPalette.of(context);
     final fg = filled ? p.pi : p.ink;
+
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: filled ? BorderSide.none : BorderSide(color: p.ln),
@@ -499,7 +630,7 @@ class _ShortcutTile extends StatelessWidget {
 
     return Expanded(
       child: SizedBox(
-        height: 104,
+        height: 96,
         child: Material(
           color: filled ? p.pr : p.sf.withValues(alpha: 0.85),
           shape: shape,
@@ -507,12 +638,19 @@ class _ShortcutTile extends StatelessWidget {
             customBorder: shape,
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 8,
+              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 28, color: filled ? p.pi : p.pr),
-                  const SizedBox(height: 8),
+                  Icon(
+                    icon,
+                    size: 27,
+                    color: filled ? p.pi : p.pr,
+                  ),
+                  const SizedBox(height: 7),
                   Text(
                     label,
                     maxLines: 3,
@@ -520,8 +658,8 @@ class _ShortcutTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: fg,
-                      fontSize: 12.5,
-                      height: 1.25,
+                      fontSize: 12,
+                      height: 1.2,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -533,88 +671,4 @@ class _ShortcutTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _OrbBubble extends StatelessWidget {
-  final String message;
-
-  const _OrbBubble({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = KPalette.of(context);
-
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 330),
-        child: CustomPaint(
-          painter: _BubblePainter(
-            fill: p.sf.withValues(alpha: 0.92),
-            stroke: p.ln,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 26, 20, 16),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 350),
-              child: Text(
-                message,
-                key: ValueKey(message),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: p.ink,
-                  fontSize: 16,
-                  height: 1.4,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BubblePainter extends CustomPainter {
-  final Color fill;
-  final Color stroke;
-
-  const _BubblePainter({required this.fill, required this.stroke});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const tail = 11.0;
-    const radius = 22.0;
-
-    final body = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(0, tail, size.width, size.height - tail),
-          const Radius.circular(radius),
-        ),
-      );
-
-    final cx = size.width / 2;
-
-    final pointer = Path()
-      ..moveTo(cx - 11, tail + 1)
-      ..lineTo(cx, 0)
-      ..lineTo(cx + 11, tail + 1)
-      ..close();
-
-    final bubble = Path.combine(PathOperation.union, body, pointer);
-
-    canvas.drawPath(bubble, Paint()..color = fill);
-    canvas.drawPath(
-      bubble,
-      Paint()
-        ..color = stroke
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_BubblePainter old) =>
-      old.fill != fill || old.stroke != stroke;
 }

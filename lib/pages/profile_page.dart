@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/auth_service.dart';
 import '../services/memory_service.dart';
+import '../services/notification_service.dart';
 import '../services/sound_service.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
@@ -19,7 +20,15 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  bool notificationsEnabled = true;
+  bool notificationsEnabled = false;
+  bool morningEnabled = true;
+  bool checkInEnabled = true;
+  bool nightEnabled = true;
+
+  int morningTime = 300;
+  int checkInTime = 840;
+  int nightTime = 1080;
+
   bool memoryEnabled = false;
 
   Future<String>? _usernameFuture;
@@ -58,9 +67,26 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!mounted) return;
 
       setState(() {
-        notificationsEnabled = prefs.getBool('kalma.notifications') ?? true;
+        notificationsEnabled = prefs.getBool('kalma.notifications') ?? false;
+
+        morningEnabled = prefs.getBool('kalma.notifications.morning') ?? true;
+
+        checkInEnabled = prefs.getBool('kalma.notifications.checkin') ?? true;
+
+        nightEnabled = prefs.getBool('kalma.notifications.night') ?? true;
+
+        morningTime = prefs.getInt('kalma.notifications.morning.time') ?? 300;
+
+        checkInTime = prefs.getInt('kalma.notifications.checkin.time') ?? 840;
+
+        nightTime = prefs.getInt('kalma.notifications.night.time') ?? 1080;
+
         memoryEnabled = prefs.getBool(MemoryService.enabledKey) ?? false;
       });
+
+      if (notificationsEnabled) {
+        await _syncNotifications();
+      }
     } catch (_) {
       // Keep default values if loading fails.
     }
@@ -73,6 +99,176 @@ class _ProfilePageState extends State<ProfilePage> {
     } catch (_) {
       _message('Unable to save this preference. Please try again.');
     }
+  }
+
+  Future<void> _syncNotifications() async {
+    final service = NotificationService.instance;
+
+    await service.cancelAll();
+
+    if (!notificationsEnabled) return;
+
+    if (morningEnabled) {
+      await service.scheduleMorning(
+        hour: morningTime ~/ 60,
+        minute: morningTime % 60,
+      );
+    }
+
+    if (checkInEnabled) {
+      await service.scheduleCheckIn(
+        hour: checkInTime ~/ 60,
+        minute: checkInTime % 60,
+      );
+    }
+
+    if (nightEnabled) {
+      await service.scheduleNight(
+        hour: nightTime ~/ 60,
+        minute: nightTime % 60,
+      );
+    }
+  }
+
+  Future<void> _toggleNotifications(bool value) async {
+    if (value) {
+      final granted = await NotificationService.instance.requestPermission();
+
+      if (!mounted) return;
+
+      if (!granted) {
+        _message(
+          'Please allow notifications in your phone settings.',
+        );
+        return;
+      }
+    }
+
+    setState(() => notificationsEnabled = value);
+
+    await _savePreference('kalma.notifications', value);
+
+    try {
+      if (value) {
+        await _syncNotifications();
+        _message('Kalma reminders are enabled.');
+      } else {
+        await NotificationService.instance.cancelAll();
+        _message('Kalma reminders are disabled.');
+      }
+    } catch (_) {
+      _message('Unable to update reminders. Please try again.');
+    }
+  }
+
+  Future<void> _toggleReminder(
+    String key,
+    bool value,
+    VoidCallback updateState,
+  ) async {
+    updateState();
+
+    await _savePreference(key, value);
+
+    if (notificationsEnabled) {
+      try {
+        await _syncNotifications();
+      } catch (_) {
+        _message('Unable to update this reminder.');
+      }
+    }
+  }
+
+  Future<void> _chooseReminderTime(String type) async {
+    final currentMinutes = switch (type) {
+      'morning' => morningTime,
+      'checkin' => checkInTime,
+      _ => nightTime,
+    };
+
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: currentMinutes ~/ 60,
+        minute: currentMinutes % 60,
+      ),
+    );
+
+    if (selected == null || !mounted) return;
+
+    final minutes = selected.hour * 60 + selected.minute;
+
+    setState(() {
+      switch (type) {
+        case 'morning':
+          morningTime = minutes;
+          break;
+        case 'checkin':
+          checkInTime = minutes;
+          break;
+        case 'night':
+          nightTime = minutes;
+          break;
+      }
+    });
+
+    final key = switch (type) {
+      'morning' => 'kalma.notifications.morning.time',
+      'checkin' => 'kalma.notifications.checkin.time',
+      _ => 'kalma.notifications.night.time',
+    };
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(key, minutes);
+
+      if (notificationsEnabled) {
+        await _syncNotifications();
+      }
+    } catch (_) {
+      _message('Unable to save the reminder time.');
+    }
+  }
+
+  Widget _reminderTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool enabled,
+    required int minutes,
+    required ValueChanged<bool> onChanged,
+    required VoidCallback onTimeTap,
+  }) {
+    final p = KPalette.of(context);
+
+    final time = TimeOfDay(
+      hour: minutes ~/ 60,
+      minute: minutes % 60,
+    );
+
+    return Column(
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: Icon(icon),
+          title: Text(title),
+          subtitle: Text(subtitle),
+          value: enabled,
+          onChanged: notificationsEnabled ? onChanged : null,
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: notificationsEnabled ? onTimeTap : null,
+            icon: const Icon(Icons.access_time_rounded, size: 17),
+            label: Text(time.format(context)),
+            style: TextButton.styleFrom(
+              foregroundColor: p.pr,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   void _message(String message) {
@@ -139,8 +335,6 @@ class _ProfilePageState extends State<ProfilePage> {
         await AuthService.instance.requestEmailChange(newEmail);
       }
 
-      // Empty is allowed for older accounts. Only save when a number
-      // is provided; this avoids deleting an existing number accidentally.
       if (newPhone.isNotEmpty) {
         final oldPhone = await AuthService.instance.getPhoneNumber();
         if (newPhone != oldPhone) {
@@ -469,15 +663,57 @@ class _ProfilePageState extends State<ProfilePage> {
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.notifications_outlined),
             title: const Text('Notifications'),
-            subtitle: const Text('Enable or disable app notifications'),
+            subtitle: const Text('Manage your daily Kalma reminders'),
             value: notificationsEnabled,
-            onChanged: (value) {
-              setState(() {
-                notificationsEnabled = value;
-              });
-              _savePreference('kalma.notifications', value);
-            },
+            onChanged: _toggleNotifications,
           ),
+          if (notificationsEnabled) ...[
+            _reminderTile(
+              icon: Icons.wb_sunny_outlined,
+              title: 'Good Morning with Kalma',
+              subtitle: 'Start your day with a gentle reminder.',
+              enabled: morningEnabled,
+              minutes: morningTime,
+              onChanged: (value) {
+                _toggleReminder(
+                  'kalma.notifications.morning',
+                  value,
+                  () => setState(() => morningEnabled = value),
+                );
+              },
+              onTimeTap: () => _chooseReminderTime('morning'),
+            ),
+            _reminderTile(
+              icon: Icons.mood_outlined,
+              title: 'Gentle Mood Check-in',
+              subtitle: 'Take a moment to notice how you feel.',
+              enabled: checkInEnabled,
+              minutes: checkInTime,
+              onChanged: (value) {
+                _toggleReminder(
+                  'kalma.notifications.checkin',
+                  value,
+                  () => setState(() => checkInEnabled = value),
+                );
+              },
+              onTimeTap: () => _chooseReminderTime('checkin'),
+            ),
+            _reminderTile(
+              icon: Icons.nightlight_outlined,
+              title: 'Good Night with Kalma',
+              subtitle: 'End your day with a little reflection.',
+              enabled: nightEnabled,
+              minutes: nightTime,
+              onChanged: (value) {
+                _toggleReminder(
+                  'kalma.notifications.night',
+                  value,
+                  () => setState(() => nightEnabled = value),
+                );
+              },
+              onTimeTap: () => _chooseReminderTime('night'),
+            ),
+          ],
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.psychology_outlined),
@@ -634,8 +870,7 @@ class _MicTestDialogState extends State<_MicTestDialog> {
           const SizedBox(height: 16),
           LinearProgressIndicator(value: _level.clamp(0.0, 1.0).toDouble()),
           const SizedBox(height: 8),
-          if (!_done)
-            Text('${((_totalTenths - _tick) / 10).ceil()} s left'),
+          if (!_done) Text('${((_totalTenths - _tick) / 10).ceil()} s left'),
         ],
       ),
       actions: [
@@ -648,9 +883,6 @@ class _MicTestDialogState extends State<_MicTestDialog> {
   }
 }
 
-/// Owns its controllers for the entire lifetime of the Edit Profile dialog.
-/// This prevents controllers from being disposed while the route's closing
-/// animation is still rebuilding TextFormField widgets.
 class _EditProfileDialog extends StatefulWidget {
   const _EditProfileDialog({
     required this.initialUsername,
@@ -733,8 +965,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
                 ),
                 validator: (value) {
                   final email = value?.trim() ?? '';
-                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                      .hasMatch(email)) {
+                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
                     return 'Enter a valid email address.';
                   }
                   return null;
@@ -788,7 +1019,6 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
   }
 }
 
-/// Owns password controllers until the Change Password dialog is removed.
 class _ChangePasswordDialog extends StatefulWidget {
   const _ChangePasswordDialog();
 
@@ -878,7 +1108,6 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   }
 }
 
-/// Owns the password controller until the Delete Account dialog is removed.
 class _DeletePasswordDialog extends StatefulWidget {
   const _DeletePasswordDialog();
 

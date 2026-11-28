@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import 'firebase_options.dart';
+import 'services/notification_service.dart';
 import 'shell/app_shell.dart';
 import 'state/app_state.dart';
 import 'theme/palette.dart';
@@ -22,6 +23,8 @@ Future<void> main() async {
         ? AppleDebugProvider()
         : AppleAppAttestWithDeviceCheckFallbackProvider(),
   );
+
+  await NotificationService.instance.initialize();
 
   await ThemeController.instance.load();
 

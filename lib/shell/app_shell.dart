@@ -281,15 +281,12 @@ class _AppShellState extends State<AppShell> {
                                 children: [
                                   if (showOrb) ...[
                                     const SizedBox(height: 8),
-                                    OrbStage(
-                                      size: page == KPage.home ? 210 : 240,
-                                    ),
-                                    // Home shows the orb's chat cloud instead.
+                                    const OrbStage(size: 240),
+                                    const SizedBox(height: 4),
                                     if (page != KPage.home) ...[
-                                      const SizedBox(height: 4),
                                       const _OrbLabel(),
+                                      const SizedBox(height: 12),
                                     ],
-                                    const SizedBox(height: 12),
                                   ],
                                   AnimatedSwitcher(
                                     duration: const Duration(
@@ -324,9 +321,9 @@ class _AppShellState extends State<AppShell> {
                                       child: Padding(
                                         padding: isProfile
                                             ? EdgeInsets.zero
-                                            : const EdgeInsets.fromLTRB(
+                                            : EdgeInsets.fromLTRB(
                                                 20,
-                                                18,
+                                                page == KPage.home ? 0 : 18,
                                                 20,
                                                 28,
                                               ),
