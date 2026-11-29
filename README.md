@@ -8,8 +8,8 @@
 
 <p align="center">
   <i>A mobile companion for everyday emotional well-being<br>
-  <b>IT-331· Application Development and Emerging Technology</b><br>
-  Batangas State University, The National Engineering University, Alangilan Campus</i>
+  <b>YOUR COURSE CODE · YOUR COURSE NAME</b><br>
+  Your School Name</i>
 </p>
 
 <div align="center">
@@ -539,7 +539,7 @@ From first sketch to first deep breath, meet the people behind Kalma.
 
 Building Kalma was a challenging but meaningful experience, and it would not have come together without the people who supported us.
 
-We sincerely thank our professor, Dr. Francis Jesmar Montalbo, for sharing their knowledge, guiding us through every stage of development, and encouraging us to build something that can genuinely help people.
+We sincerely thank our professor, **PROFESSOR NAME**, for sharing their knowledge, guiding us through every stage of development, and encouraging us to build something that can genuinely help people.
 
 We are also grateful to our classmates, friends, and testers who tried Kalma and shared their feedback, and to every member of the team for the effort, patience, and teamwork behind this project.
 
@@ -551,10 +551,9 @@ We are also grateful to our classmates, friends, and testers who tried Kalma and
 
 <div align="center">
 
-🎓 **IT 331 · Application Development and Emerging Technology**
-College of Informatics and Computing Sciences
-**Batangas State University, The National Engineering University, Alangilan Campus**
-
+🎓 **YOUR COURSE CODE · YOUR COURSE NAME**
+Your College or Department
+**Your School Name**
 
 <br>
 
