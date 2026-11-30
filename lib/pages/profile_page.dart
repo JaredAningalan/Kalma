@@ -510,8 +510,8 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Privacy Policy'),
         content: const Text(
-          'The Kalma Privacy Policy has not yet been published. '
-          'Please check back when the official policy is available.',
+          "Your privacy is important to us. KALMA uses your information only to provide and improve your wellness experience, and we handle it carefully and respectfully.",
+          textAlign: TextAlign.justify,
         ),
         actions: [
           TextButton(
