@@ -3,10 +3,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/YOUR-USERNAME/YOUR-REPO/releases"><img src="docs/get-kalma.svg" width="560" alt="Download the Kalma prototype for Android"></a>
-</p>
-
-<p align="center">
   <i>A mobile companion for everyday emotional well-being<br>
   <b>IT-331 · Application Development and Emerging Technology</b><br>
   Batangas State University, The National Engineering University, Alangilan Campus</i>
@@ -31,7 +27,7 @@
 
 <br>
 
-**[🌿 Get the App](https://github.com/YOUR-USERNAME/YOUR-REPO/releases)** &nbsp;·&nbsp; [About](#-about-kalma) &nbsp;·&nbsp; [Features](#-features) &nbsp;·&nbsp; [Meet the Orb](#-meet-the-orb) &nbsp;·&nbsp; [Screenshots](#-a-peek-at-the-app) &nbsp;·&nbsp; [Run it](#-run-it-locally) &nbsp;·&nbsp; [Team](#-the-team)
+[About](#-about-kalma) &nbsp;·&nbsp; [Features](#-features) &nbsp;·&nbsp; [Meet the Orb](#-meet-the-orb) &nbsp;·&nbsp; [Screenshots](#-a-peek-at-the-app) &nbsp;·&nbsp; [Run it](#-run-it-locally) &nbsp;·&nbsp; [Team](#-the-team)
 
 </div>
 
@@ -364,8 +360,8 @@ service cloud.firestore {
 
 **1️⃣ Clone the repository**
 ```bash
-git clone https://github.com/YOUR-USERNAME/YOUR-REPO.git
-cd YOUR-REPO
+git clone https://github.com/JaredAningalan/Kalma.git
+cd Kalma
 
 # Optional: switch to the working branch
 git fetch --all
@@ -494,7 +490,7 @@ From first sketch to first deep breath, meet the people behind Kalma.
 <tr>
 <td align="center" width="20%">
 <a href="https://github.com/Aiahtots"><img src="docs/team/aiahtots.jpg" width="100" alt="Aiahtots"></a><br>
-<b>Aiahtots</b><br>
+<b>John Christian N. De Castro</b><br>
 <a href="https://github.com/Aiahtots">@Aiahtots</a><br>
 <sub>📝 README &amp; Frontend</sub>
 </td>
@@ -539,7 +535,7 @@ From first sketch to first deep breath, meet the people behind Kalma.
 
 Building Kalma was a challenging but meaningful experience, and it would not have come together without the people who supported us.
 
-We sincerely thank our professor, **Dr. Francis jesmar Montalbo**, for sharing their knowledge, guiding us through every stage of development, and encouraging us to build something that can genuinely help people.
+We sincerely thank our professor, **Dr. Francis Jesmar Montalbo**, for sharing their knowledge, guiding us through every stage of development, and encouraging us to build something that can genuinely help people.
 
 We are also grateful to our classmates, friends, and testers who tried Kalma and shared their feedback, and to every member of the team for the effort, patience, and teamwork behind this project.
 
@@ -554,10 +550,6 @@ We are also grateful to our classmates, friends, and testers who tried Kalma and
 🎓 **IT 331 · Application Development and Emerging Technology**
 College of Informatics and Computing Sciences
 **Batangas State University, The National Engineering University, Alangilan Campus**
-
-<br>
-
-<a href="https://github.com/YOUR-USERNAME/YOUR-REPO/releases"><img src="docs/get-kalma.svg" width="380" alt="Download Kalma"></a>
 
 <br>
 
