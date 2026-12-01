@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -350,6 +351,8 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
+/// Top header, matching the HTML design: spa icon + greeting on the left,
+/// Support pill and profile button on the right.
 class _Header extends StatelessWidget {
   const _Header();
 
@@ -363,61 +366,105 @@ class _Header extends StatelessWidget {
     final greetingName =
         displayName != null && displayName.isNotEmpty ? displayName : 'Cadis';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.sf.withValues(alpha: 0.55),
-        border: Border(
-          bottom: BorderSide(
-            color: p.ln.withValues(alpha: 0.45),
-          ),
-        ),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 8,
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+        child: Container(
+          decoration: BoxDecoration(
+            color: p.sf.withValues(alpha: 0.65),
+            border: Border(
+              bottom: BorderSide(
+                color: p.ln.withValues(alpha: 0.6),
+              ),
             ),
-            child: SizedBox(
-              height: 58,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Hello, $greetingName!',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: p.ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: SizedBox(
+                  height: 60,
+                  child: Row(
+                    children: [
+                      Semantics(
+                        button: true,
+                        label: 'Kalma home',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => AppRouter.instance.go(KPage.home),
+                          child: Image.asset(
+                            'assets/images/kalma_logo.png',
+                            width: 36,
+                            height: 36,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Icon(
+                              Icons.favorite_rounded,
+                              size: 32,
+                              color: p.pr,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Hello, $greetingName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: p.ink,
+                            fontSize: 18,
+                            height: 24 / 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.25,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Semantics(
+                        button: true,
+                        label: 'Safety support',
+                        child: Material(
+                          color: p.soft,
+                          shape: const StadiumBorder(),
+                          child: InkWell(
+                            customBorder: const StadiumBorder(),
+                            onTap: () => AppRouter.instance.go(KPage.safety),
+                            child: SizedBox(
+                              height: 36,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.support_agent_rounded,
+                                      size: 16,
+                                      color: p.pr,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Support',
+                                      style: TextStyle(
+                                        color: p.pr,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.4,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      AppRouter.instance.go(KPage.home);
-                    },
-                    child: Image.asset(
-                      'assets/images/kalma_logo.png',
-                      width: 105,
-                      height: 45,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        debugPrint('Kalma logo image error: $error');
-                        return const SizedBox(
-                          width: 105,
-                          height: 45,
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -482,14 +529,16 @@ class _Tabs extends StatelessWidget {
 
     const tabs = [
       (KPage.home, 'Home', Icons.home_rounded),
-      (
-        KPage.sandali,
-        'Sandali',
-        Icons.pause_circle_outline_rounded,
-      ),
+      (KPage.sandali, 'Sandali', Icons.pause_circle_outline_rounded),
       (KPage.linawin, 'Linawin', Icons.edit_note_rounded),
       (KPage.kasama, 'Kasama', Icons.favorite_border_rounded),
+      (KPage.profile, 'Settings', Icons.settings_outlined),
     ];
+
+    // Profile and settings are the same screen, so both light up this tab.
+    bool isActive(KPage page) => page == KPage.profile
+        ? current == KPage.profile || current == KPage.settings
+        : current == page;
 
     return Container(
       decoration: BoxDecoration(
@@ -504,57 +553,62 @@ class _Tabs extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+            padding: const EdgeInsets.fromLTRB(8, 9, 8, 9),
             child: Row(
               children: [
                 for (final tab in tabs)
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 3,
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(15),
-                        onTap: () {
-                          AppRouter.instance.go(tab.$1);
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(
-                            milliseconds: 220,
-                          ),
-                          curve: Curves.easeInOut,
-                          height: 58,
-                          decoration: BoxDecoration(
-                            color: current == tab.$1
-                                ? p.soft.withValues(alpha: 0.95)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(15),
-                            border: current == tab.$1
-                                ? Border.all(
-                                    color: p.pr.withValues(alpha: 0.12),
-                                  )
-                                : null,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                tab.$3,
-                                size: 22,
-                                color: current == tab.$1 ? p.pr : p.mu,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                tab.$2,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: current == tab.$1
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: current == tab.$1 ? p.pr : p.mu,
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Semantics(
+                        button: true,
+                        selected: isActive(tab.$1),
+                        label: tab.$2,
+                        excludeSemantics: true,
+                        onTap: () => AppRouter.instance.go(tab.$1),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(15),
+                          onTap: () => AppRouter.instance.go(tab.$1),
+                          child: AnimatedContainer(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
+                            curve: Curves.easeInOut,
+                            height: 58,
+                            decoration: BoxDecoration(
+                              color: isActive(tab.$1)
+                                  ? p.soft.withValues(alpha: 0.95)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(15),
+                              border: isActive(tab.$1)
+                                  ? Border.all(
+                                      color: p.pr.withValues(alpha: 0.12),
+                                    )
+                                  : null,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  tab.$3,
+                                  size: 22,
+                                  color: isActive(tab.$1) ? p.pr : p.mu,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 4),
+                                Text(
+                                  tab.$2,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: isActive(tab.$1)
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isActive(tab.$1) ? p.pr : p.mu,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

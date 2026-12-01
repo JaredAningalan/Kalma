@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../services/auth_service.dart';
 import '../state/app_state.dart';
+import '../theme/palette.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -246,22 +247,14 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final p = KPalette.of(context);
 
-    final backgroundColor =
-        isDark ? const Color(0xFF102B36) : const Color(0xFFF7F6EF);
-
-    final accent = isDark ? const Color(0xFF9DDCC5) : const Color(0xFF668B70);
-
-    final headingColor =
-        isDark ? const Color(0xFFF1F5EF) : const Color(0xFF243C38);
-
-    final secondaryColor =
-        isDark ? const Color(0xFFB5C9C0) : const Color(0xFF71817A);
-
-    final borderColor =
-        isDark ? Colors.white.withValues(alpha: 0.16) : const Color(0xFFDCE5DB);
-
-    final buttonTextColor = isDark ? const Color(0xFF102B36) : Colors.white;
+    final backgroundColor = p.bg;
+    final accent = p.pr;
+    final headingColor = p.ink;
+    final secondaryColor = p.mu;
+    final borderColor = p.ln;
+    final buttonTextColor = p.pi;
 
     return Scaffold(
       backgroundColor: backgroundColor,

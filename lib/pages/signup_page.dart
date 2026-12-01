@@ -235,8 +235,7 @@ class _SignupPageState extends State<SignupPage> {
     final backgroundColor =
         isDark ? const Color(0xFF102B36) : const Color(0xFFF7F6EF);
 
-    final accent =
-        isDark ? const Color(0xFF9DDCC5) : const Color(0xFF668B70);
+    final accent = Theme.of(context).colorScheme.primary;
 
     final headingColor =
         isDark ? const Color(0xFFF1F5EF) : const Color(0xFF243C38);

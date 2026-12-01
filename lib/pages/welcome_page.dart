@@ -176,7 +176,7 @@ class _WelcomePageState extends State<WelcomePage>
     final secondaryTextColor =
         isDark ? const Color(0xFFB5C9C0) : const Color(0xFF71817A);
 
-    final accent = isDark ? const Color(0xFF9DDCC5) : const Color(0xFF668B70);
+    final accent = Theme.of(context).colorScheme.primary;
 
     final backgroundImage = isDark
         ? 'assets/images/kalma_dark_bg.png'

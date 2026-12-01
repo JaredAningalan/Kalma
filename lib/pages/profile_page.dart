@@ -11,6 +11,53 @@ import '../services/notification_service.dart';
 import '../services/sound_service.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
+import '../widgets/common.dart';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Design tokens (local to this page)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Spacing rhythm: 4 / 8 / 12 / 16 / 24.
+const double _s1 = 4, _s2 = 8, _s3 = 12, _s4 = 16, _s6 = 24;
+
+/// Minimum touch target (Material 48dp).
+const double _minTap = 48;
+
+/// Readable measure on tablets / landscape.
+const double _maxW = 560;
+
+bool _reduceMotion(BuildContext c) => MediaQuery.disableAnimationsOf(c);
+
+Duration _dur(BuildContext c, [int ms = 200]) =>
+    _reduceMotion(c) ? Duration.zero : Duration(milliseconds: ms);
+
+String _initials(String name) {
+  final parts =
+      name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+  if (parts.isEmpty) return '?';
+  if (parts.length == 1) return parts.first[0].toUpperCase();
+  return (parts.first[0] + parts.last[0]).toUpperCase();
+}
+
+Future<T?> _showSheet<T>(BuildContext context, Widget child) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: KPalette.of(context).sf,
+    builder: (_) => child,
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Page
+//
+//   • Profile header   → avatar, name, contact, one Edit action
+//   • Grouped cards    → Reminders · Privacy · Appearance · Account · Support
+//   • Log out          → clear secondary action
+//   • Delete account   → quiet, last, behind a password sheet
+// ─────────────────────────────────────────────────────────────────────────────
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -97,7 +144,7 @@ class _ProfilePageState extends State<ProfilePage> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(key, value);
     } catch (_) {
-      _message('Unable to save this preference. Please try again.');
+      _message('Couldn’t save that. Please try again.');
     }
   }
 
@@ -137,9 +184,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!mounted) return;
 
       if (!granted) {
-        _message(
-          'Please allow notifications in your phone settings.',
-        );
+        _message('Allow notifications in your phone settings.');
         return;
       }
     }
@@ -151,13 +196,11 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       if (value) {
         await _syncNotifications();
-        _message('Kalma reminders are enabled.');
       } else {
         await NotificationService.instance.cancelAll();
-        _message('Kalma reminders are disabled.');
       }
     } catch (_) {
-      _message('Unable to update reminders. Please try again.');
+      _message('Couldn’t update reminders. Please try again.');
     }
   }
 
@@ -174,7 +217,7 @@ class _ProfilePageState extends State<ProfilePage> {
       try {
         await _syncNotifications();
       } catch (_) {
-        _message('Unable to update this reminder.');
+        _message('Couldn’t update this reminder.');
       }
     }
   }
@@ -226,57 +269,33 @@ class _ProfilePageState extends State<ProfilePage> {
         await _syncNotifications();
       }
     } catch (_) {
-      _message('Unable to save the reminder time.');
+      _message('Couldn’t save the time.');
     }
-  }
-
-  Widget _reminderTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required bool enabled,
-    required int minutes,
-    required ValueChanged<bool> onChanged,
-    required VoidCallback onTimeTap,
-  }) {
-    final p = KPalette.of(context);
-
-    final time = TimeOfDay(
-      hour: minutes ~/ 60,
-      minute: minutes % 60,
-    );
-
-    return Column(
-      children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          secondary: Icon(icon),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          value: enabled,
-          onChanged: notificationsEnabled ? onChanged : null,
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: notificationsEnabled ? onTimeTap : null,
-            icon: const Icon(Icons.access_time_rounded, size: 17),
-            label: Text(time.format(context)),
-            style: TextButton.styleFrom(
-              foregroundColor: p.pr,
-            ),
-          ),
-        ),
-      ],
-    );
   }
 
   void _message(String message) {
     if (!mounted) return;
+    showToast(context, message);
+  }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+  Future<void> _toggleMemory(bool value) async {
+    setState(() => memoryEnabled = value);
+    try {
+      await MemoryService.instance.setEnabled(value);
+      _message(value ? 'Memory is on.' : 'Memory is off and cleared.');
+    } catch (_) {
+      if (mounted) setState(() => memoryEnabled = !value);
+      _message('Couldn’t change this. Please try again.');
+    }
+  }
+
+  Future<void> _clearMemory() async {
+    try {
+      await MemoryService.instance.clear();
+      _message('Memory cleared.');
+    } catch (_) {
+      _message('Couldn’t clear memory. Please try again.');
+    }
   }
 
   Future<void> _testMicrophone() async {
@@ -285,10 +304,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (!started) {
       await sound.dispose();
-      _message(
-        'Kalma cannot open the microphone. Check its microphone permission '
-        'in your phone settings.',
-      );
+      _message('Can’t open the microphone. Check its permission in settings.');
       return;
     }
 
@@ -312,9 +328,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (!mounted) return;
 
-    final result = await showDialog<Map<String, String>>(
-      context: context,
-      builder: (_) => _EditProfileDialog(
+    final result = await _showSheet<Map<String, String>>(
+      context,
+      _EditProfileSheet(
         initialUsername: username,
         initialEmail: _user?.email ?? '',
         initialPhoneNumber: phoneNumber,
@@ -343,34 +359,25 @@ class _ProfilePageState extends State<ProfilePage> {
       }
 
       if (newEmail.toLowerCase() != oldEmail.toLowerCase()) {
-        _message(
-          'Profile updated. Check your new email address to verify the change.',
-        );
+        _message('Saved. Check your new email to verify it.');
       } else {
-        _message('Profile updated successfully.');
+        _message('Profile saved.');
       }
 
       if (mounted) {
         setState(_loadProfile);
       }
     } on FirebaseAuthException {
-      _message('We could not update your profile. Please try again.');
+      _message('Couldn’t save your profile. Please try again.');
     } catch (_) {
       _message('Something went wrong. Please try again.');
     }
   }
 
   Future<void> _changePassword() async {
-    if (!_hasPasswordProvider) {
-      _message(
-        'This account does not have an email and password sign-in method.',
-      );
-      return;
-    }
-
-    final result = await showDialog<Map<String, String>>(
-      context: context,
-      builder: (_) => const _ChangePasswordDialog(),
+    final result = await _showSheet<Map<String, String>>(
+      context,
+      const _ChangePasswordSheet(),
     );
 
     if (result == null || !mounted) return;
@@ -381,21 +388,16 @@ class _ProfilePageState extends State<ProfilePage> {
         newPassword: result['newPassword'] ?? '',
       );
 
-      _message('Password updated successfully.');
+      _message('Password updated.');
     } on FirebaseAuthException {
-      _message(
-        'We could not update your password. Check your current password and try again.',
-      );
+      _message('Couldn’t update it. Check your current password.');
     } catch (_) {
       _message('Something went wrong. Please try again.');
     }
   }
 
   Future<void> _linkGoogleAccount() async {
-    if (_hasGoogleProvider) {
-      _message('A Google account is already linked.');
-      return;
-    }
+    if (_hasGoogleProvider) return;
 
     try {
       await AuthService.instance.linkGoogleAccount();
@@ -403,34 +405,23 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!mounted) return;
 
       setState(() {});
-      _message('Google account linked successfully.');
+      _message('Google account linked.');
     } on FirebaseAuthException {
-      _message(
-        'We could not link that Google account. It may already be linked to another account.',
-      );
+      _message('Couldn’t link it. It may belong to another account.');
     } catch (_) {
-      _message(
-        'Google account linking was unsuccessful. Please try again.',
-      );
+      _message('Linking didn’t work. Please try again.');
     }
   }
 
   Future<void> _logout() async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Log Out?'),
-        content: const Text('Are you sure you want to log out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Log Out'),
-          ),
-        ],
+      builder: (dialogContext) => _ConfirmDialog(
+        icon: Icons.logout_rounded,
+        title: 'Log out?',
+        confirmLabel: 'Log out',
+        onCancel: () => Navigator.pop(dialogContext, false),
+        onConfirm: () => Navigator.pop(dialogContext, true),
       ),
     );
 
@@ -442,65 +433,36 @@ class _ProfilePageState extends State<ProfilePage> {
 
         AppRouter.instance.go(KPage.welcome);
       } catch (_) {
-        _message('Unable to log out. Please try again.');
+        _message('Couldn’t log out. Please try again.');
       }
     }
   }
 
   Future<void> _deleteAccount() async {
     if (!_hasPasswordProvider) {
-      _message(
-        'Google-only account deletion is not available yet because Google reauthentication has not been implemented.',
-      );
+      _message('Deleting a Google-only account isn’t available yet.');
       return;
     }
 
-    final password = await showDialog<String>(
-      context: context,
-      builder: (_) => const _DeletePasswordDialog(),
+    final password = await _showSheet<String>(
+      context,
+      const _DeleteAccountSheet(),
     );
 
     if (password == null || !mounted) return;
 
-    final finalConfirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Are you absolutely sure?'),
-        content: const Text(
-          'Your Kalma account and its saved profile will be permanently deleted.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.red,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete Account'),
-          ),
-        ],
-      ),
-    );
+    try {
+      await MemoryService.instance.clear();
 
-    if (finalConfirm == true && mounted) {
-      try {
-        await MemoryService.instance.clear();
+      await AuthService.instance.deleteAccount(password);
 
-        await AuthService.instance.deleteAccount(password);
+      if (!mounted) return;
 
-        if (!mounted) return;
-
-        AppRouter.instance.go(KPage.welcome);
-      } on FirebaseAuthException {
-        _message(
-          'We could not delete the account. Please check your password and try again.',
-        );
-      } catch (_) {
-        _message('Account deletion failed. Please try again.');
-      }
+      AppRouter.instance.go(KPage.welcome);
+    } on FirebaseAuthException {
+      _message('Couldn’t delete the account. Check your password.');
+    } catch (_) {
+      _message('Deletion failed. Please try again.');
     }
   }
 
@@ -508,13 +470,12 @@ class _ProfilePageState extends State<ProfilePage> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Privacy Policy'),
-        content: const Text(
-          "Your privacy is important to us. KALMA uses your information only to provide and improve your wellness experience, and we handle it carefully and respectfully.",
-          textAlign: TextAlign.justify,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text('Privacy policy'),
+        content: const Text('Your privacy is important to us. KALMA uses your information only to provide and improve your wellness experience, and we handle it carefully and respectfully.'),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(96, 48)),
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
           ),
@@ -527,284 +488,649 @@ class _ProfilePageState extends State<ProfilePage> {
     AppRouter.instance.go(KPage.safety);
   }
 
+  // ───────────────────────────── UI ─────────────────────────────
+
   @override
   Widget build(BuildContext context) {
     final p = KPalette.of(context);
-    final email = _user?.email ?? '';
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final errorColor = Theme.of(context).colorScheme.error;
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _maxW),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(_s4, _s4, _s4, _s2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildHeader(p),
+              const SizedBox(height: _s6),
+
+              // ── Reminders ──
+              _Group(
+                title: 'Reminders',
+                children: [
+                  _SwitchRow(
+                    icon: Icons.notifications_none_rounded,
+                    title: 'Daily reminders',
+                    value: notificationsEnabled,
+                    onChanged: _toggleNotifications,
+                  ),
+                  if (notificationsEnabled) ...[
+                    _ReminderRow(
+                      icon: Icons.wb_sunny_outlined,
+                      title: 'Morning',
+                      enabled: morningEnabled,
+                      minutes: morningTime,
+                      onChanged: (value) => _toggleReminder(
+                        'kalma.notifications.morning',
+                        value,
+                        () => setState(() => morningEnabled = value),
+                      ),
+                      onTimeTap: () => _chooseReminderTime('morning'),
+                    ),
+                    _ReminderRow(
+                      icon: Icons.mood_outlined,
+                      title: 'Mood check-in',
+                      enabled: checkInEnabled,
+                      minutes: checkInTime,
+                      onChanged: (value) => _toggleReminder(
+                        'kalma.notifications.checkin',
+                        value,
+                        () => setState(() => checkInEnabled = value),
+                      ),
+                      onTimeTap: () => _chooseReminderTime('checkin'),
+                    ),
+                    _ReminderRow(
+                      icon: Icons.nightlight_outlined,
+                      title: 'Night',
+                      enabled: nightEnabled,
+                      minutes: nightTime,
+                      onChanged: (value) => _toggleReminder(
+                        'kalma.notifications.night',
+                        value,
+                        () => setState(() => nightEnabled = value),
+                      ),
+                      onTimeTap: () => _chooseReminderTime('night'),
+                    ),
+                  ],
+                ],
+              ),
+
+              // ── Privacy ──
+              const SizedBox(height: _s4),
+              _Group(
+                title: 'Privacy',
+                children: [
+                  _SwitchRow(
+                    icon: Icons.psychology_outlined,
+                    title: 'Remember our chats',
+                    subtitle: 'Stored on this device only',
+                    value: memoryEnabled,
+                    onChanged: _toggleMemory,
+                  ),
+                  if (memoryEnabled)
+                    _NavRow(
+                      icon: Icons.delete_sweep_outlined,
+                      title: 'Clear memory',
+                      onTap: _clearMemory,
+                    ),
+                ],
+              ),
+
+              // ── Appearance ──
+              const SizedBox(height: _s4),
+              _Group(
+                title: 'Appearance',
+                children: [
+                  _SwitchRow(
+                    icon: Icons.dark_mode_outlined,
+                    title: 'Dark mode',
+                    value: isDark,
+                    onChanged: (_) => ThemeController.instance.toggle(context),
+                  ),
+                ],
+              ),
+
+              // ── Account ──
+              const SizedBox(height: _s4),
+              _Group(
+                title: 'Account',
+                children: [
+                  if (_hasPasswordProvider)
+                    _NavRow(
+                      icon: Icons.lock_outline_rounded,
+                      title: 'Change password',
+                      onTap: _changePassword,
+                    ),
+                  _NavRow(
+                    icon: Icons.account_circle_outlined,
+                    title: _hasGoogleProvider
+                        ? 'Google linked'
+                        : 'Link Google account',
+                    trailing: _hasGoogleProvider
+                        ? Icon(
+                            Icons.check_circle_rounded,
+                            color: p.pr,
+                            size: 22,
+                          )
+                        : null,
+                    onTap: _hasGoogleProvider ? null : _linkGoogleAccount,
+                  ),
+                ],
+              ),
+
+              // ── Support ──
+              const SizedBox(height: _s4),
+              _Group(
+                title: 'Support',
+                children: [
+                  _NavRow(
+                    icon: Icons.help_outline_rounded,
+                    title: 'Help & support',
+                    onTap: _openSupport,
+                  ),
+                  _NavRow(
+                    icon: Icons.mic_none_rounded,
+                    title: 'Test microphone',
+                    onTap: _testMicrophone,
+                  ),
+                  _NavRow(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'Privacy policy',
+                    onTap: _openPrivacyNotice,
+                  ),
+                ],
+              ),
+
+              // ── Exit ──
+              const SizedBox(height: _s6),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(_minTap + 4),
+                  foregroundColor: p.ink,
+                  side: BorderSide(color: p.ln, width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                onPressed: _logout,
+                icon: const Icon(Icons.logout_rounded, size: 20),
+                label: const Text(
+                  'Log out',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: _s2),
+              TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.fromHeight(_minTap),
+                  foregroundColor: errorColor,
+                ),
+                onPressed: _deleteAccount,
+                child: const Text('Delete account'),
+              ),
+              const SizedBox(height: _s2),
+              Center(
+                child: Text(
+                  'Kalma • Your space to breathe',
+                  style: TextStyle(fontSize: 13, color: p.mu),
+                ),
+              ),
+              const SizedBox(height: _s4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(KPalette p) {
+    final email = _user?.email ?? '';
+
+    return Container(
+      padding: const EdgeInsets.all(_s4),
+      decoration: BoxDecoration(
+        color: p.sf,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: p.ln),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 15),
           Center(
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 45,
-                  backgroundColor: p.ink.withValues(alpha: 0.1),
-                  child: Icon(
-                    Icons.person_outline,
-                    size: 48,
-                    color: p.ink,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FutureBuilder<String>(
-                  future: _usernameFuture,
-                  builder: (context, snapshot) {
-                    final username = snapshot.data ?? '';
+            child: FutureBuilder<String>(
+              future: _usernameFuture,
+              builder: (context, snapshot) {
+                final username = (snapshot.data ?? '').trim();
+                final display = username.isNotEmpty
+                    ? username
+                    : (email.isNotEmpty ? email.split('@').first : '');
 
-                    return Text(
-                      username.isEmpty ? 'Your Username' : username,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: p.ink,
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  email.isEmpty ? 'your@email.com' : email,
-                  style: TextStyle(
-                    color: p.ink.withValues(alpha: 0.6),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                FutureBuilder<String>(
-                  future: _phoneNumberFuture,
-                  builder: (context, snapshot) {
-                    final phone = snapshot.data ?? '';
-
-                    return Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.phone_android_outlined,
-                          size: 14,
-                          color: p.ink.withValues(alpha: 0.6),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          phone.isEmpty ? 'Add contact number' : phone,
-                          style: TextStyle(
-                            color: p.ink.withValues(alpha: 0.6),
-                            fontSize: 13,
+                return Column(
+                  children: [
+                    ExcludeSemantics(
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: p.soft,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: p.pr.withValues(alpha: 0.35),
+                            width: 1.5,
                           ),
                         ),
-                      ],
-                    );
-                  },
+                        child: Text(
+                          _initials(display),
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            color: p.pr,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: _s3),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        display.isEmpty ? 'Your profile' : display,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: p.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          if (email.isNotEmpty) ...[
+            const SizedBox(height: _s1),
+            Text(
+              email,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 14, color: p.mu),
+            ),
+          ],
+          FutureBuilder<String>(
+            future: _phoneNumberFuture,
+            builder: (context, snapshot) {
+              final phone = (snapshot.data ?? '').trim();
+
+              if (phone.isEmpty) return const SizedBox.shrink();
+
+              return Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  phone,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, color: p.mu),
                 ),
+              );
+            },
+          ),
+          const SizedBox(height: _s4),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(_minTap),
+              foregroundColor: p.pr,
+              side: BorderSide(color: p.pr.withValues(alpha: 0.5)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            onPressed: _editProfile,
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text(
+              'Edit profile',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Building blocks
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Titled card that holds a list of rows separated by hairlines.
+class _Group extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _Group({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+    final rows = children;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: _s1, bottom: _s2),
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: p.mu,
+              ),
+            ),
+          ),
+        ),
+        Material(
+          color: p.sf,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: p.ln),
+          ),
+          child: AnimatedSize(
+            duration: _dur(context),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 56,
+                      color: p.ln,
+                    ),
+                  rows[i],
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 30),
-          const Text(
-            'ACCOUNT',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.person_outline),
-            title: const Text('Edit Profile'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _editProfile,
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.lock_outline),
-            title: const Text('Change Password'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _changePassword,
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.account_circle_outlined),
-            title: Text(
-              _hasGoogleProvider
-                  ? 'Google Account Linked'
-                  : 'Link Google Account',
+        ),
+      ],
+    );
+  }
+}
+
+/// Switch row: whole row toggles, labelled for screen readers by SwitchListTile.
+class _SwitchRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _SwitchRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+
+    return SwitchListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: _s4),
+      minTileHeight: 60,
+      secondary: Icon(icon, color: p.pr, size: 24),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: p.ink,
+        ),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, style: TextStyle(fontSize: 13, color: p.mu)),
+      value: value,
+      onChanged: (v) {
+        HapticFeedback.selectionClick();
+        onChanged(v);
+      },
+    );
+  }
+}
+
+/// Tappable row with an optional trailing widget (chevron by default).
+class _NavRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  const _NavRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: _s4),
+      minTileHeight: 60,
+      leading: Icon(icon, color: p.pr, size: 24),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: p.ink,
+        ),
+      ),
+      trailing: trailing ??
+          (onTap == null
+              ? null
+              : Icon(Icons.chevron_right_rounded, color: p.mu, size: 24)),
+      onTap: onTap,
+    );
+  }
+}
+
+/// One reminder: icon, name, tappable time chip, on/off switch.
+class _ReminderRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final bool enabled;
+  final int minutes;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback onTimeTap;
+
+  const _ReminderRow({
+    required this.icon,
+    required this.title,
+    required this.enabled,
+    required this.minutes,
+    required this.onChanged,
+    required this.onTimeTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+    final time =
+        TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 64),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_s4, _s1, _s4, _s1),
+        child: Row(
+          children: [
+            Icon(icon, color: enabled ? p.pr : p.mu, size: 24),
+            const SizedBox(width: _s4),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: enabled ? p.ink : p.mu,
+                ),
+              ),
             ),
-            subtitle: Text(
-              _hasGoogleProvider
-                  ? 'Your Google account is connected.'
-                  : 'Connect your Google sign-in.',
+            Semantics(
+              button: true,
+              label: '$title time, $time. Tap to change.',
+              excludeSemantics: true,
+              onTap: enabled ? onTimeTap : null,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: enabled ? onTimeTap : null,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: _minTap),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: _s1),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _s3,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: enabled ? p.soft : Colors.transparent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          time,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: enabled ? p.pr : p.mu,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            trailing: _hasGoogleProvider
-                ? const Icon(Icons.check_circle_outline)
-                : const Icon(Icons.chevron_right),
-            onTap: _hasGoogleProvider ? null : _linkGoogleAccount,
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(
-              Icons.delete_outline,
-              color: Colors.red,
-            ),
-            title: const Text(
-              'Delete Account',
-              style: TextStyle(color: Colors.red),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _deleteAccount,
-          ),
-          const Divider(height: 30),
-          const Text(
-            'PREFERENCES',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            secondary: const Icon(Icons.notifications_outlined),
-            title: const Text('Notifications'),
-            subtitle: const Text('Manage your daily Kalma reminders'),
-            value: notificationsEnabled,
-            onChanged: _toggleNotifications,
-          ),
-          if (notificationsEnabled) ...[
-            _reminderTile(
-              icon: Icons.wb_sunny_outlined,
-              title: 'Good Morning with Kalma',
-              subtitle: 'Start your day with a gentle reminder.',
-              enabled: morningEnabled,
-              minutes: morningTime,
-              onChanged: (value) {
-                _toggleReminder(
-                  'kalma.notifications.morning',
-                  value,
-                  () => setState(() => morningEnabled = value),
-                );
-              },
-              onTimeTap: () => _chooseReminderTime('morning'),
-            ),
-            _reminderTile(
-              icon: Icons.mood_outlined,
-              title: 'Gentle Mood Check-in',
-              subtitle: 'Take a moment to notice how you feel.',
-              enabled: checkInEnabled,
-              minutes: checkInTime,
-              onChanged: (value) {
-                _toggleReminder(
-                  'kalma.notifications.checkin',
-                  value,
-                  () => setState(() => checkInEnabled = value),
-                );
-              },
-              onTimeTap: () => _chooseReminderTime('checkin'),
-            ),
-            _reminderTile(
-              icon: Icons.nightlight_outlined,
-              title: 'Good Night with Kalma',
-              subtitle: 'End your day with a little reflection.',
-              enabled: nightEnabled,
-              minutes: nightTime,
-              onChanged: (value) {
-                _toggleReminder(
-                  'kalma.notifications.night',
-                  value,
-                  () => setState(() => nightEnabled = value),
-                );
-              },
-              onTimeTap: () => _chooseReminderTime('night'),
+            Semantics(
+              label: title,
+              child: Switch(value: enabled, onChanged: onChanged),
             ),
           ],
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            secondary: const Icon(Icons.psychology_outlined),
-            title: const Text('Remember our conversations'),
-            subtitle: const Text(
-              'Kalma keeps a short memory of your chats on this device. '
-              'Turning this off deletes it.',
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dialogs & sheets
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _ConfirmDialog extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String confirmLabel;
+  final VoidCallback onCancel;
+  final VoidCallback onConfirm;
+
+  const _ConfirmDialog({
+    required this.icon,
+    required this.title,
+    required this.confirmLabel,
+    required this.onCancel,
+    required this.onConfirm,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      icon: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(color: p.soft, shape: BoxShape.circle),
+        child: Icon(icon, size: 28, color: p.pr),
+      ),
+      title: Text(title, textAlign: TextAlign.center),
+      actionsAlignment: MainAxisAlignment.center,
+      actionsOverflowAlignment: OverflowBarAlignment.center,
+      actions: [
+        TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(110, 48)),
+          onPressed: onCancel,
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(110, 48)),
+          onPressed: onConfirm,
+          child: Text(confirmLabel),
+        ),
+      ],
+    );
+  }
+}
+
+class _SheetBody extends StatelessWidget {
+  final String title;
+  final Widget child;
+
+  const _SheetBody({required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(_s4, 0, _s4, _s4),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _maxW),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: p.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: _s4),
+                child,
+              ],
             ),
-            value: memoryEnabled,
-            onChanged: (value) async {
-              setState(() => memoryEnabled = value);
-              try {
-                await MemoryService.instance.setEnabled(value);
-                _message(
-                  value
-                      ? 'Kalma will remember your next conversations.'
-                      : 'Memory is off and has been cleared.',
-                );
-              } catch (_) {
-                if (mounted) setState(() => memoryEnabled = !value);
-                _message('Unable to change this setting. Please try again.');
-              }
-            },
           ),
-          if (memoryEnabled)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.delete_sweep_outlined),
-              title: const Text("Clear Kalma's memory"),
-              subtitle: const Text('Forget past conversations now'),
-              onTap: () async {
-                await MemoryService.instance.clear();
-                _message('Kalma has forgotten your past conversations.');
-              },
-            ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            secondary: const Icon(Icons.dark_mode_outlined),
-            title: const Text('Dark Mode'),
-            subtitle: Text(
-              isDark
-                  ? 'Dark appearance is enabled.'
-                  : 'Light appearance is enabled.',
-            ),
-            value: isDark,
-            onChanged: (_) {
-              ThemeController.instance.toggle(context);
-            },
-          ),
-          const Divider(height: 30),
-          const Text(
-            'SUPPORT',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Privacy Policy'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _openPrivacyNotice,
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.help_outline),
-            title: const Text('Help & Support'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _openSupport,
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.mic_none_rounded),
-            title: const Text('Test microphone'),
-            subtitle: const Text('Check that Kalma can hear you'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: _testMicrophone,
-          ),
-          const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: _logout,
-            icon: const Icon(Icons.logout),
-            label: const Text('Log Out'),
-          ),
-          const SizedBox(height: 25),
-          Center(
-            child: Text(
-              'Kalma • Your space to breathe',
-              style: TextStyle(color: p.mu),
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
+        ),
       ),
     );
   }
@@ -851,30 +1177,72 @@ class _MicTestDialogState extends State<_MicTestDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final p = KPalette.of(context);
     final heard = _peak >= 0.12;
 
-    final message = !_done
-        ? 'Say a few words out loud…'
-        : heard
-            ? 'Your microphone works. Kalma can pick up sound.'
-            : 'No sound detected. The microphone may be blocked, muted, or '
-                'in use by another app or by screen mirroring.';
+    final IconData icon;
+    final String message;
+
+    if (!_done) {
+      icon = Icons.mic_rounded;
+      message = 'Say a few words…';
+    } else if (heard) {
+      icon = Icons.check_circle_rounded;
+      message = 'Your microphone works.';
+    } else {
+      icon = Icons.mic_off_rounded;
+      message = 'No sound heard. It may be blocked, muted, or in use by '
+          'another app.';
+    }
 
     return AlertDialog(
-      title: const Text('Microphone test'),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: const Text('Microphone test', textAlign: TextAlign.center),
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(message),
-          const SizedBox(height: 16),
-          LinearProgressIndicator(value: _level.clamp(0.0, 1.0).toDouble()),
-          const SizedBox(height: 8),
-          if (!_done) Text('${((_totalTenths - _tick) / 10).ceil()} s left'),
+          Center(
+            child: Icon(
+              icon,
+              size: 40,
+              color:
+                  _done && !heard ? Theme.of(context).colorScheme.error : p.pr,
+            ),
+          ),
+          const SizedBox(height: _s3),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, height: 1.4, color: p.ink),
+            ),
+          ),
+          const SizedBox(height: _s4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: _level.clamp(0.0, 1.0).toDouble(),
+              minHeight: 8,
+              color: p.pr,
+              backgroundColor: p.ln,
+            ),
+          ),
+          if (!_done) ...[
+            const SizedBox(height: _s2),
+            Text(
+              '${((_totalTenths - _tick) / 10).ceil()} s',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: p.mu),
+            ),
+          ],
         ],
       ),
+      actionsAlignment: MainAxisAlignment.center,
       actions: [
         TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(110, 48)),
           onPressed: () => Navigator.pop(context),
           child: Text(_done ? 'Close' : 'Cancel'),
         ),
@@ -883,8 +1251,8 @@ class _MicTestDialogState extends State<_MicTestDialog> {
   }
 }
 
-class _EditProfileDialog extends StatefulWidget {
-  const _EditProfileDialog({
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({
     required this.initialUsername,
     required this.initialEmail,
     required this.initialPhoneNumber,
@@ -895,10 +1263,10 @@ class _EditProfileDialog extends StatefulWidget {
   final String initialPhoneNumber;
 
   @override
-  State<_EditProfileDialog> createState() => _EditProfileDialogState();
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
 }
 
-class _EditProfileDialogState extends State<_EditProfileDialog> {
+class _EditProfileSheetState extends State<_EditProfileSheet> {
   late final TextEditingController _usernameController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
@@ -932,105 +1300,96 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Edit Profile'),
-      content: Form(
+    final p = KPalette.of(context);
+
+    return _SheetBody(
+      title: 'Edit profile',
+      child: Form(
         key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _usernameController,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Username',
-                  prefixIcon: Icon(Icons.person_outline),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().length < 3) {
-                    return 'Enter at least 3 characters.';
-                  }
-                  return null;
-                },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextFormField(
+              controller: _usernameController,
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
+              style: TextStyle(fontSize: 16, color: p.ink),
+              decoration: kInput(context, 'Username'),
+              validator: (value) {
+                if (value == null || value.trim().length < 3) {
+                  return 'Use at least 3 characters.';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: _s3),
+            TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autocorrect: false,
+              style: TextStyle(fontSize: 16, color: p.ink),
+              decoration: kInput(context, 'Email').copyWith(
+                helperText: 'A new email needs verifying.',
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.email_outlined),
-                ),
-                validator: (value) {
-                  final email = value?.trim() ?? '';
-                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-                    return 'Enter a valid email address.';
-                  }
-                  return null;
-                },
+              validator: (value) {
+                final email = value?.trim() ?? '';
+                if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+                  return 'Enter a valid email.';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: _s3),
+            TextFormField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.done,
+              style: TextStyle(fontSize: 16, color: p.ink),
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(11),
+              ],
+              maxLength: 11,
+              decoration: kInput(context, 'Phone number (optional)').copyWith(
+                hintText: '09XXXXXXXXX',
+                counterText: '',
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(11),
-                ],
-                maxLength: 11,
-                decoration: const InputDecoration(
-                  labelText: 'Contact Number',
-                  hintText: '09XXXXXXXXX',
-                  prefixIcon: Icon(Icons.phone_android_outlined),
-                  counterText: '',
-                ),
-                validator: (value) {
-                  final phone = value?.trim() ?? '';
-                  if (phone.isEmpty) return null;
-                  if (!RegExp(r'^09\d{9}$').hasMatch(phone)) {
-                    return 'Enter an 11-digit number starting with 09.';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Changing your email requires verifying the new address.',
-                style: TextStyle(fontSize: 12),
-              ),
-            ],
-          ),
+              onFieldSubmitted: (_) => _save(),
+              validator: (value) {
+                final phone = value?.trim() ?? '';
+                if (phone.isEmpty) return null;
+                if (!RegExp(r'^09\d{9}$').hasMatch(phone)) {
+                  return 'Use 11 digits starting with 09.';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: _s4),
+            BtnRow(
+              KButton('Cancel', () => Navigator.of(context).pop(), ghost: true),
+              KButton('Save', _save),
+            ),
+          ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _save,
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }
 
-class _ChangePasswordDialog extends StatefulWidget {
-  const _ChangePasswordDialog();
+class _ChangePasswordSheet extends StatefulWidget {
+  const _ChangePasswordSheet();
 
   @override
-  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+  State<_ChangePasswordSheet> createState() => _ChangePasswordSheetState();
 }
 
-class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
   final _formKey = GlobalKey<FormState>();
   final _currentController = TextEditingController();
   final _newController = TextEditingController();
   final _confirmController = TextEditingController();
+  bool _show = false;
 
   @override
   void dispose() {
@@ -1048,75 +1407,91 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
     });
   }
 
+  InputDecoration _decoration(String label, {bool withToggle = false}) {
+    final base = kInput(context, label);
+    if (!withToggle) return base;
+
+    return base.copyWith(
+      suffixIcon: IconButton(
+        tooltip: _show ? 'Hide passwords' : 'Show passwords',
+        icon: Icon(
+          _show ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        ),
+        onPressed: () => setState(() => _show = !_show),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Change Password'),
-      content: Form(
+    final p = KPalette.of(context);
+
+    return _SheetBody(
+      title: 'Change password',
+      child: Form(
         key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _currentController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Current Password',
-                ),
-                validator: (value) => value == null || value.isEmpty
-                    ? 'Enter your current password.'
-                    : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextFormField(
+              controller: _currentController,
+              obscureText: !_show,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.password],
+              style: TextStyle(fontSize: 16, color: p.ink),
+              decoration: _decoration('Current password', withToggle: true),
+              validator: (value) => value == null || value.isEmpty
+                  ? 'Enter your current password.'
+                  : null,
+            ),
+            const SizedBox(height: _s3),
+            TextFormField(
+              controller: _newController,
+              obscureText: !_show,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.newPassword],
+              style: TextStyle(fontSize: 16, color: p.ink),
+              decoration: _decoration('New password').copyWith(
+                helperText: 'At least 8 characters',
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _newController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'New Password',
-                ),
-                validator: (value) => value == null || value.length < 8
-                    ? 'Use at least 8 characters.'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _confirmController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Confirm New Password',
-                ),
-                validator: (value) => value != _newController.text
-                    ? 'Passwords do not match.'
-                    : null,
-              ),
-            ],
-          ),
+              validator: (value) => value == null || value.length < 8
+                  ? 'Use at least 8 characters.'
+                  : null,
+            ),
+            const SizedBox(height: _s3),
+            TextFormField(
+              controller: _confirmController,
+              obscureText: !_show,
+              textInputAction: TextInputAction.done,
+              style: TextStyle(fontSize: 16, color: p.ink),
+              decoration: _decoration('Confirm new password'),
+              onFieldSubmitted: (_) => _submit(),
+              validator: (value) => value != _newController.text
+                  ? 'Passwords don’t match.'
+                  : null,
+            ),
+            const SizedBox(height: _s4),
+            BtnRow(
+              KButton('Cancel', () => Navigator.of(context).pop(), ghost: true),
+              KButton('Update', _submit),
+            ),
+          ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _submit,
-          child: const Text('Update'),
-        ),
-      ],
     );
   }
 }
 
-class _DeletePasswordDialog extends StatefulWidget {
-  const _DeletePasswordDialog();
+class _DeleteAccountSheet extends StatefulWidget {
+  const _DeleteAccountSheet();
 
   @override
-  State<_DeletePasswordDialog> createState() => _DeletePasswordDialogState();
+  State<_DeleteAccountSheet> createState() => _DeleteAccountSheetState();
 }
 
-class _DeletePasswordDialogState extends State<_DeletePasswordDialog> {
+class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
   final _passwordController = TextEditingController();
+  String? _error;
 
   @override
   void dispose() {
@@ -1124,38 +1499,75 @@ class _DeletePasswordDialogState extends State<_DeletePasswordDialog> {
     super.dispose();
   }
 
+  void _confirm() {
+    if (_passwordController.text.isEmpty) {
+      setState(() => _error = 'Enter your password.');
+      return;
+    }
+    Navigator.of(context).pop(_passwordController.text);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Delete Account'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final p = KPalette.of(context);
+    final cs = Theme.of(context).colorScheme;
+
+    return _SheetBody(
+      title: 'Delete your account?',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Enter your current password to confirm account deletion.',
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: Icon(Icons.warning_amber_rounded, color: cs.error),
+              ),
+              const SizedBox(width: _s2),
+              Expanded(
+                child: Text(
+                  'This permanently removes your account and saved profile. '
+                  'It can’t be undone.',
+                  style: TextStyle(fontSize: 14, height: 1.4, color: p.ink),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: _s4),
           TextField(
             controller: _passwordController,
             obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'Current Password',
+            textInputAction: TextInputAction.done,
+            style: TextStyle(fontSize: 16, color: p.ink),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _confirm(),
+            decoration: kInput(context, 'Password to confirm').copyWith(
+              errorText: _error,
+            ),
+          ),
+          const SizedBox(height: _s4),
+          BtnRow(
+            KButton('Cancel', () => Navigator.of(context).pop(), ghost: true),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: cs.error,
+                foregroundColor: cs.onError,
+                minimumSize: const Size.fromHeight(_minTap + 4),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              onPressed: _confirm,
+              child: const Text(
+                'Delete',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
           ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Colors.red),
-          onPressed: () => Navigator.of(context).pop(_passwordController.text),
-          child: const Text('Continue'),
-        ),
-      ],
     );
   }
 }

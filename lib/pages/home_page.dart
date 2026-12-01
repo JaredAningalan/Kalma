@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../orb/orb_controller.dart';
 import '../orb/orb_modes.dart';
@@ -21,6 +22,24 @@ const Map<String, String> _moodEmoji = {
   'overwhelmed': '😣',
   'tired': '😴',
 };
+
+const double _kRadius = 24;
+const double _kSurfaceAlpha = 0.92;
+
+String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+String _greeting(DateTime now) {
+  if (now.hour < 12) return 'Good morning';
+  if (now.hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/// One semantic node per tappable element: label + role + tap action.
+Widget _a11yButton(Widget child, {String? label}) {
+  return MergeSemantics(
+    child: Semantics(button: true, label: label, child: child),
+  );
+}
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -100,7 +119,6 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final p = KPalette.of(context);
-    final router = AppRouter.instance;
 
     final message = _aiLine ??
         OrbMessageService.forHome(
@@ -109,437 +127,522 @@ class _HomePageState extends State<HomePage> {
           checkedInToday: _checkedInToday,
         );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ValueListenableBuilder<OrbMode>(
-          valueListenable: OrbController.instance.modeN,
-          builder: (context, mode, _) {
-            final info = modeInfo[mode]!;
-
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  Text(
-                    info.name,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      letterSpacing: 0.8,
-                      fontWeight: FontWeight.w700,
-                      color: p.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    info.desc,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.4,
-                      color: p.mu,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 13),
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 330),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 350),
-              child: Stack(
-                key: ValueKey(message),
-                alignment: Alignment.topCenter,
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    top: 0,
-                    child: CustomPaint(
-                      size: const Size(22, 12),
-                      painter: _SpeechBubbleTailPainter(
-                        fillColor: p.sf.withValues(alpha: 0.95),
-                        borderColor: p.ln,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(top: 8),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 15,
-                    ),
-                    decoration: BoxDecoration(
-                      color: p.sf.withValues(alpha: 0.95),
-                      borderRadius: BorderRadius.circular(17),
-                      border: Border.all(color: p.ln),
-                    ),
-                    child: Text(
-                      message,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: p.ink,
-                        fontSize: 14,
-                        height: 1.4,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 3),
-        Center(
-          child: TextButton.icon(
-            onPressed: () {
-              router.startChatInVoiceMode = true;
-              router.go(KPage.chat);
-            },
-            icon: Icon(Icons.mic_rounded, color: p.pr, size: 19),
-            label: Text(
-              'Tap to talk with Kalma',
-              style: TextStyle(
-                color: p.pr,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 5),
-        _SectionHeading(
-          p: p,
-          title: 'What would you like help with?',
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            _ShortcutTile(
-              icon: Icons.air_rounded,
-              label: 'Help me calm down',
-              filled: true,
-              onTap: () => router.go(KPage.sandali),
-            ),
-            const SizedBox(width: 9),
-            _ShortcutTile(
-              icon: Icons.edit_note_rounded,
-              label: 'Organize my thoughts',
-              onTap: () => router.go(KPage.linawin),
-            ),
-            const SizedBox(width: 9),
-            _ShortcutTile(
-              icon: Icons.chat_bubble_outline_rounded,
-              label: 'Talk about it',
-              onTap: () => router.go(KPage.chat),
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        _SectionHeading(
-          p: p,
-          title: 'Your Wellness Tools',
-          subtitle: 'Small steps to support your emotional well-being.',
-        ),
-        const SizedBox(height: 12),
-        _buildMoodCheckinTile(p),
-        _wellnessShortcut(
-          p: p,
-          icon: Icons.edit_note_rounded,
-          title: 'Thought Journal',
-          subtitle: 'Write and revisit your reflections.',
-          onTap: () => router.go(KPage.thoughtJournal),
-        ),
-        _wellnessShortcut(
-          p: p,
-          icon: Icons.insights_rounded,
-          title: 'Mood History',
-          subtitle: 'Review your emotional patterns.',
-          onTap: () => router.go(KPage.moodHistory),
-        ),
-        const SizedBox(height: 8),
-        _buildProfileCard(p),
-        const SizedBox(height: 10),
-        _buildSafetyLink(p),
-        const SizedBox(height: 8),
-      ],
-    );
-  }
-
-  Widget _buildMoodCheckinTile(KPalette p) {
-    final mood = _mood;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: Container(
-        decoration: BoxDecoration(
-          color: p.sf.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: p.ln),
-        ),
+    // The orb is drawn by the app shell above this page and is untouched.
+    // Profile & Settings now lives in the shell's bottom navigation bar.
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => AppRouter.instance.go(KPage.moodCheckin),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 13,
-                ),
-                child: _toolRow(
-                  p: p,
-                  icon: Icons.mood_rounded,
-                  title: 'Daily Mood Check-in',
-                  subtitle: 'Record how you feel today.',
-                ),
-              ),
-            ),
-            if (_moodLoaded && mood != null) ...[
-              Divider(height: 1, color: p.ln),
-              InkWell(
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(16),
-                ),
-                onTap: () {
-                  setState(() => _suggestionsOpen = !_suggestionsOpen);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        _moodEmoji[mood.toLowerCase()] ?? '🙂',
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Latest: $mood · $_intensity/5',
-                          style: TextStyle(
-                            color: p.ink,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        'Suggestions',
-                        style: TextStyle(
-                          color: p.pr,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      AnimatedRotation(
-                        turns: _suggestionsOpen ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Icon(
-                          Icons.expand_more_rounded,
-                          color: p.pr,
-                          size: 22,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeInOut,
-                alignment: Alignment.topCenter,
-                child: _suggestionsOpen
-                    ? Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
-                        child: WellnessSuggestions(
-                          mood: mood,
-                          intensity: _intensity,
-                        ),
-                      )
-                    : const SizedBox(width: double.infinity),
-              ),
-            ],
+            _Reveal(index: 0, child: _buildHero(p, message)),
+            const SizedBox(height: 12),
+            _Reveal(index: 1, child: _buildSupportPill(p)),
+            const SizedBox(height: 32),
+            _Reveal(index: 2, child: _buildBento(p)),
+            const SizedBox(height: 16),
+            _Reveal(index: 3, child: _buildCheckinCard(p)),
+            const SizedBox(height: 16),
           ],
         ),
       ),
     );
   }
 
-  Widget _toolRow({
-    required KPalette p,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: p.pr.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(13),
+  // ───────────────────────── Hero (speaks from the orb) ─────────────────────────
+
+  Widget _buildHero(KPalette p, String message) {
+    final router = AppRouter.instance;
+
+    final card = Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: p.pr,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: p.pr.withValues(alpha: 0.25),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
-          child: Icon(icon, color: p.pr, size: 22),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: p.ink,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -48,
+            right: -36,
+            child: _Glow(size: 160, color: p.pi.withValues(alpha: 0.10)),
+          ),
+          Positioned(
+            bottom: -56,
+            left: -44,
+            child: _Glow(size: 140, color: p.pi.withValues(alpha: 0.07)),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ValueListenableBuilder<OrbMode>(
+                  valueListenable: OrbController.instance.modeN,
+                  builder: (context, mode, _) {
+                    final info = modeInfo[mode]!;
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: p.pi,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                _greeting(DateTime.now()),
+                                style: TextStyle(
+                                  color: p.pi,
+                                  fontSize: 13,
+                                  letterSpacing: 0.6,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${info.name} · ${info.desc}',
+                          style: TextStyle(
+                            color: p.pi.withValues(alpha: 0.85),
+                            fontSize: 12,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
+                const SizedBox(height: 16),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 350),
+                  child: Text(
+                    message,
+                    key: ValueKey(message),
+                    maxLines: 5,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: p.pi,
+                      fontSize: 21,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: _HeroButton(
+                        icon: Icons.mic_rounded,
+                        label: 'Talk to Kalma',
+                        primary: true,
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          router.startChatInVoiceMode = true;
+                          router.go(KPage.chat);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: _HeroButton(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        label: 'Chat',
+                        onTap: () {
+                          router.startChatInVoiceMode = false;
+                          router.go(KPage.chat);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    // The small tail points up at the orb so the message reads as its voice.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(padding: const EdgeInsets.only(top: 11), child: card),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: ExcludeSemantics(
+              child: CustomPaint(
+                size: const Size(26, 12),
+                painter: _TailPainter(color: p.pr),
               ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: TextStyle(color: p.mu, fontSize: 12),
-              ),
-            ],
+            ),
           ),
         ),
-        Icon(Icons.chevron_right_rounded, color: p.mu, size: 22),
       ],
     );
   }
 
-  Widget _wellnessShortcut({
-    required KPalette p,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: Material(
-        color: p.sf.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 13,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: p.ln),
-            ),
-            child: _toolRow(
-              p: p,
-              icon: icon,
-              title: title,
-              subtitle: subtitle,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  // ───────────────────── Slim, always-visible support ─────────────────────
 
-  Widget _buildProfileCard(KPalette p) {
-    return Material(
-      color: p.sf.withValues(alpha: 0.85),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => AppRouter.instance.go(KPage.profile),
-        child: Container(
-          padding: const EdgeInsets.all(15),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: p.ln),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: p.pr.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Icon(
-                  Icons.person_outline_rounded,
-                  color: p.pr,
-                  size: 25,
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Profile & Settings',
+  Widget _buildSupportPill(KPalette p) {
+    return _a11yButton(
+      Material(
+        color: Colors.transparent,
+        shape: StadiumBorder(
+          side: BorderSide(color: p.pr.withValues(alpha: 0.45)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => AppRouter.instance.go(KPage.safety),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.support_agent_rounded, color: p.pr, size: 20),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'I need a person now',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: p.ink,
-                        fontSize: 14,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Manage your account and preferences',
-                      style: TextStyle(color: p.mu, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ───────────────────────────── Bento actions ─────────────────────────────
+
+  Widget _buildBento(KPalette p) {
+    final router = AppRouter.instance;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'What would help right now?',
+            style: TextStyle(
+              color: p.ink,
+              fontSize: 18,
+              height: 1.25,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _BentoTile(
+                  feature: true,
+                  icon: Icons.air_rounded,
+                  title: 'Help me calm down',
+                  subtitle: 'Take a quiet moment',
+                  onTap: () => router.go(KPage.sandali),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _BentoTile(
+                      icon: Icons.edit_note_rounded,
+                      title: 'Organize my thoughts',
+                      subtitle: "Sort what's on your mind",
+                      onTap: () => router.go(KPage.linawin),
+                    ),
+                    const SizedBox(height: 12),
+                    _BentoTile(
+                      icon: Icons.menu_book_rounded,
+                      title: 'Thought Journal',
+                      subtitle: 'Write and revisit',
+                      onTap: () => router.go(KPage.thoughtJournal),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: p.mu),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 
-  Widget _buildSafetyLink(KPalette p) {
-    return Center(
-      child: TextButton.icon(
-        onPressed: () => AppRouter.instance.go(KPage.safety),
-        icon: Icon(Icons.support_agent_rounded, color: p.pr, size: 19),
-        label: Text(
-          'I need a person now',
-          style: TextStyle(
-            color: p.pr,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
+  // ───────────────────────────── Mood check-in ─────────────────────────────
+
+  Widget _buildCheckinCard(KPalette p) {
+    if (!_moodLoaded) return _CheckinSkeleton(p: p);
+
+    final String? mood = _mood;
+    final isToday = mood != null && _checkedInToday;
+    final moodName = mood == null ? '' : _cap(mood);
+    final emoji = mood == null ? '' : (_moodEmoji[mood.toLowerCase()] ?? '🙂');
+
+    final title = isToday
+        ? "You're feeling ${moodName.toLowerCase()}"
+        : 'How are you feeling today?';
+
+    final subtitle = mood == null
+        ? 'A quick check-in helps Kalma support you better.'
+        : 'Last time you felt ${moodName.toLowerCase()}.';
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(_kRadius),
+      side: BorderSide(
+        color: isToday ? p.ln : p.pr.withValues(alpha: 0.35),
+      ),
+    );
+
+    return Material(
+      color: isToday ? p.sf.withValues(alpha: _kSurfaceAlpha) : p.soft,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _a11yButton(
+            InkWell(
+              onTap: () => AppRouter.instance.go(KPage.moodCheckin),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isToday ? p.soft : p.sf,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: isToday
+                          ? ExcludeSemantics(
+                              child: Text(
+                                emoji,
+                                style: const TextStyle(fontSize: 30),
+                              ),
+                            )
+                          : Icon(Icons.mood_rounded, color: p.pr, size: 28),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: TextStyle(
+                              color: p.ink,
+                              fontSize: 16,
+                              height: 1.25,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          if (isToday)
+                            Semantics(
+                              label: 'Intensity $_intensity out of 5',
+                              child: ExcludeSemantics(
+                                child: Row(
+                                  children: [
+                                    _IntensityDots(
+                                      value: _intensity,
+                                      active: p.pr,
+                                      inactive: p.ln,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '$_intensity of 5',
+                                      style: TextStyle(
+                                        color: p.mu,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            Text(
+                              subtitle,
+                              style: TextStyle(
+                                color: p.mu,
+                                fontSize: 13,
+                                height: 1.35,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isToday ? p.soft : p.pr,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        isToday ? 'Update' : 'Check in',
+                        style: TextStyle(
+                          color: isToday ? p.pr : p.pi,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
+          Divider(height: 1, color: p.ln),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (mood != null) ...[
+                  Expanded(
+                    child: _HalfAction(
+                      icon: Icons.auto_awesome_rounded,
+                      label: 'Ideas for you',
+                      expanded: _suggestionsOpen,
+                      onTap: () {
+                        setState(() => _suggestionsOpen = !_suggestionsOpen);
+                      },
+                    ),
+                  ),
+                  VerticalDivider(width: 1, color: p.ln),
+                ],
+                Expanded(
+                  child: _HalfAction(
+                    icon: Icons.insights_rounded,
+                    label: 'Mood history',
+                    onTap: () => AppRouter.instance.go(KPage.moodHistory),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: (mood != null && _suggestionsOpen)
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    child: WellnessSuggestions(
+                      mood: mood,
+                      intensity: _intensity,
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _SpeechBubbleTailPainter extends CustomPainter {
-  final Color fillColor;
-  final Color borderColor;
+// ═══════════════════════════ Reusable pieces ═══════════════════════════
 
-  const _SpeechBubbleTailPainter({
-    required this.fillColor,
-    required this.borderColor,
-  });
+/// Fades + lifts a block in on first build, later blocks slightly slower.
+/// Skipped when the user has reduced-motion enabled.
+class _Reveal extends StatelessWidget {
+  final int index;
+  final Widget child;
+
+  const _Reveal({required this.index, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: Duration(milliseconds: 380 + index * 90),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (context, t, child) {
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, (1 - t) * 14),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Glow extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _Glow({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      ),
+    );
+  }
+}
+
+class _TailPainter extends CustomPainter {
+  final Color color;
+
+  const _TailPainter({required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -548,124 +651,305 @@ class _SpeechBubbleTailPainter extends CustomPainter {
       ..lineTo(size.width / 2, 0)
       ..lineTo(size.width, size.height)
       ..close();
-
-    final fillPaint = Paint()
-      ..color = fillColor
-      ..style = PaintingStyle.fill;
-
-    final borderPaint = Paint()
-      ..color = borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    canvas.drawPath(path, fillPaint);
-    canvas.drawPath(path, borderPaint);
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(covariant _SpeechBubbleTailPainter oldDelegate) {
-    return oldDelegate.fillColor != fillColor ||
-        oldDelegate.borderColor != borderColor;
-  }
+  bool shouldRepaint(covariant _TailPainter old) => old.color != color;
 }
 
-class _SectionHeading extends StatelessWidget {
-  final KPalette p;
-  final String title;
-  final String? subtitle;
-
-  const _SectionHeading({
-    required this.p,
-    required this.title,
-    this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: p.ink,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        if (subtitle != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            subtitle!,
-            style: TextStyle(color: p.mu, fontSize: 12),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _ShortcutTile extends StatelessWidget {
+/// Button inside the hero card. Primary = inverted fill, otherwise outlined.
+class _HeroButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final bool filled;
+  final bool primary;
   final VoidCallback onTap;
 
-  const _ShortcutTile({
+  const _HeroButton({
     required this.icon,
     required this.label,
     required this.onTap,
-    this.filled = false,
+    this.primary = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = KPalette.of(context);
-    final fg = filled ? p.pi : p.ink;
+    final fg = primary ? p.pr : p.pi;
+    const radius = BorderRadius.all(Radius.circular(26));
 
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: filled ? BorderSide.none : BorderSide(color: p.ln),
-    );
-
-    return Expanded(
-      child: SizedBox(
-        height: 96,
-        child: Material(
-          color: filled ? p.pr : p.sf.withValues(alpha: 0.85),
-          shape: shape,
-          child: InkWell(
-            customBorder: shape,
-            onTap: onTap,
+    return _a11yButton(
+      Material(
+        color: primary ? p.pi : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: primary
+              ? BorderSide.none
+              : BorderSide(color: p.pi.withValues(alpha: 0.55)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 6,
-                vertical: 8,
-              ),
-              child: Column(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    icon,
-                    size: 27,
-                    color: filled ? p.pi : p.pr,
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    label,
-                    maxLines: 3,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: fg,
-                      fontSize: 12,
-                      height: 1.2,
-                      fontWeight: FontWeight.w700,
+                  Icon(icon, color: fg, size: 22),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: fg,
+                        fontSize: 15,
+                        fontWeight: primary ? FontWeight.w800 : FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bento tile. `feature` makes a tall, tinted tile that stretches to the
+/// height of its row; normal tiles size to their content.
+class _BentoTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool feature;
+  final VoidCallback onTap;
+
+  const _BentoTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.feature = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(_kRadius),
+      side: BorderSide(
+        color: feature ? p.pr.withValues(alpha: 0.30) : p.ln,
+      ),
+    );
+
+    final iconBox = feature ? 52.0 : 40.0;
+
+    return _a11yButton(
+      Material(
+        color: feature ? p.soft : p.sf.withValues(alpha: _kSurfaceAlpha),
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: feature ? 200 : 116),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: iconBox,
+                    height: iconBox,
+                    decoration: BoxDecoration(
+                      color: feature ? p.sf : p.soft,
+                      borderRadius: BorderRadius.circular(feature ? 18 : 13),
+                    ),
+                    child: Icon(icon, color: p.pr, size: feature ? 28 : 22),
+                  ),
+                  if (feature) const Spacer() else const SizedBox(height: 16),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: p.ink,
+                      fontSize: feature ? 18 : 14,
+                      height: 1.25,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(color: p.mu, fontSize: 12, height: 1.35),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Half-width action in the check-in card footer.
+class _HalfAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool? expanded;
+  final VoidCallback onTap;
+
+  const _HalfAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.expanded,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = KPalette.of(context);
+
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        expanded: expanded,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: p.pr, size: 20),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: p.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (expanded != null) ...[
+                    const SizedBox(width: 2),
+                    AnimatedRotation(
+                      turns: expanded! ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        color: p.mu,
+                        size: 22,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IntensityDots extends StatelessWidget {
+  final int value;
+  final Color active;
+  final Color inactive;
+
+  const _IntensityDots({
+    required this.value,
+    required this.active,
+    required this.inactive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value.clamp(0, 5);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(5, (i) {
+        return Container(
+          margin: EdgeInsets.only(right: i == 4 ? 0 : 4),
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: i < v ? active : inactive,
+          ),
+        );
+      }),
+    );
+  }
+}
+
+/// Placeholder while the latest mood loads, sized like the real card.
+class _CheckinSkeleton extends StatelessWidget {
+  final KPalette p;
+
+  const _CheckinSkeleton({required this.p});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w, double h) => Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(
+            color: p.ln.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(6),
+          ),
+        );
+
+    return Semantics(
+      label: 'Loading your check-in',
+      child: ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 132),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: p.sf.withValues(alpha: _kSurfaceAlpha),
+            borderRadius: BorderRadius.circular(_kRadius),
+            border: Border.all(color: p.ln),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: p.ln.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 4),
+                    bar(170, 14),
+                    const SizedBox(height: 10),
+                    bar(120, 12),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

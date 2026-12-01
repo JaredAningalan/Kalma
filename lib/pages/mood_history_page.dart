@@ -67,8 +67,86 @@ class MoodHistoryPage extends StatelessWidget {
         '${date.minute.toString().padLeft(2, '0')}';
   }
 
+  // ---------------------------------------------------------------------------
+  // Shared visual helpers (theme-driven, no hardcoded surface colours)
+  // ---------------------------------------------------------------------------
+
+  Widget _surface(BuildContext context, Widget child, {EdgeInsets? padding}) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      width: double.infinity,
+      padding: padding ?? const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _sectionTitle(BuildContext context, String text) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
+    );
+  }
+
+  Widget _stateMessage(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String body,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+      child: Column(
+        children: [
+          Container(
+            width: 84,
+            height: 84,
+            decoration: BoxDecoration(
+              color: cs.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 40, color: cs.primary),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: cs.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.45,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -76,15 +154,15 @@ class MoodHistoryPage extends StatelessWidget {
           children: [
             IconButton(
               onPressed: () => AppRouter.instance.go(KPage.home),
-              icon: const Icon(Icons.arrow_back),
+              icon: const Icon(Icons.arrow_back_rounded),
               tooltip: 'Back to Home',
             ),
             const Expanded(
               child: Text(
                 'Mood History & Insights',
                 style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -95,21 +173,20 @@ class MoodHistoryPage extends StatelessWidget {
           stream: WellnessService.instance.moodHistory(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(
-                  child: Text(
-                    'Unable to load your mood history. '
-                    'Please check your connection and try again.',
-                    textAlign: TextAlign.center,
-                  ),
+              return Center(
+                child: _stateMessage(
+                  context,
+                  icon: Icons.cloud_off_rounded,
+                  title: 'Couldn\'t load your history',
+                  body: 'Unable to load your mood history. '
+                      'Please check your connection and try again.',
                 ),
               );
             }
 
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Padding(
-                padding: EdgeInsets.all(40),
+                padding: EdgeInsets.all(56),
                 child: Center(
                   child: CircularProgressIndicator(),
                 ),
@@ -119,29 +196,13 @@ class MoodHistoryPage extends StatelessWidget {
             final records = snapshot.data?.docs ?? [];
 
             if (records.isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.all(28),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.insights_outlined,
-                      size: 64,
-                    ),
-                    SizedBox(height: 16),
-                    Text(
-                      'No mood records yet',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Complete your first daily mood check-in '
+              return Center(
+                child: _stateMessage(
+                  context,
+                  icon: Icons.insights_rounded,
+                  title: 'No mood records yet',
+                  body: 'Complete your first daily mood check-in '
                       'to start seeing your emotional patterns.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
                 ),
               );
             }
@@ -174,170 +235,228 @@ class MoodHistoryPage extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Your emotional journey',
                   style: TextStyle(
-                    fontSize: 23,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: cs.onSurface,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'A look at the moods you have recorded.',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SummaryCard(
-                        title: 'Check-ins',
-                        value: '${records.length}',
-                        icon: Icons.calendar_month,
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _SummaryCard(
+                          title: 'Check-ins',
+                          value: '${records.length}',
+                          icon: Icons.calendar_month_rounded,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _SummaryCard(
-                        title: 'Average intensity',
-                        value: '${averageIntensity.toStringAsFixed(1)}/5',
-                        icon: Icons.favorite_outline,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _SummaryCard(
+                          title: 'Average intensity',
+                          value: '${averageIntensity.toStringAsFixed(1)}/5',
+                          icon: Icons.favorite_rounded,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 28),
-                const Text(
-                  'Mood frequency',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
+                    ],
                   ),
                 ),
+                const SizedBox(height: 28),
+                _sectionTitle(context, 'Mood frequency'),
                 const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: moodCounts.entries.map((entry) {
-                        final percentage = entry.value / records.length;
+                _surface(
+                  context,
+                  Column(
+                    children: moodCounts.entries.map((entry) {
+                      final percentage = entry.value / records.length;
+                      final isLast = entry.key == moodCounts.keys.last;
 
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    '${_moodEmoji(entry.key)} '
-                                    '${entry.key}',
-                                  ),
-                                  const Spacer(),
-                                  Text(
-                                    '${entry.value} '
-                                    '(${(percentage * 100).round()}%)',
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 7),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: LinearProgressIndicator(
-                                  value: percentage,
-                                  minHeight: 9,
-                                  backgroundColor:
-                                      Theme.of(context).dividerColor,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    _moodColor(entry.key),
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: isLast ? 0 : 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  _moodEmoji(entry.key),
+                                  style: const TextStyle(fontSize: 18),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    entry.key,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: cs.onSurface,
+                                    ),
                                   ),
                                 ),
+                                Text(
+                                  '${entry.value} '
+                                  '(${(percentage * 100).round()}%)',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: LinearProgressIndicator(
+                                value: percentage,
+                                minHeight: 10,
+                                backgroundColor: cs.outlineVariant,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  _moodColor(entry.key),
+                                ),
                               ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
-                    ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ),
                 const SizedBox(height: 28),
-                const Text(
-                  'Intensity over recent check-ins',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                _sectionTitle(context, 'Intensity over recent check-ins'),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Each point represents a saved check-in, '
                   'from oldest to newest.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: SizedBox(
-                      height: 190,
-                      child: _IntensityChart(
-                        values: chartValues,
-                      ),
+                _surface(
+                  context,
+                  SizedBox(
+                    height: 190,
+                    child: _IntensityChart(
+                      values: chartValues,
                     ),
                   ),
                 ),
                 const SizedBox(height: 28),
-                const Text(
-                  'Your mood timeline',
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                _sectionTitle(context, 'Your mood timeline'),
                 const SizedBox(height: 12),
                 ...records.map((record) {
                   final data = record.data();
                   final mood = data['mood'] as String? ?? 'Unknown';
                   final note = data['note'] as String? ?? '';
                   final intensity = data['intensity'] ?? 0;
+                  final color = _moodColor(mood);
 
-                  return Card(
+                  return Container(
                     margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(16),
-                      leading: CircleAvatar(
-                        backgroundColor: _moodColor(mood).withValues(
-                          alpha: 0.15,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: cs.outlineVariant),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            _moodEmoji(mood),
+                            style: const TextStyle(fontSize: 24),
+                          ),
                         ),
-                        child: Text(
-                          _moodEmoji(mood),
-                          style: const TextStyle(fontSize: 22),
-                        ),
-                      ),
-                      title: Text(
-                        mood,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _formatDate(data['createdAt']),
-                            ),
-                            const SizedBox(height: 5),
-                            Text('Intensity: $intensity/5'),
-                            if (note.trim().isNotEmpty) ...[
-                              const SizedBox(height: 7),
-                              Text(note),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                mood,
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurface,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _formatDate(data['createdAt']),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  'Intensity: $intensity/5',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.onSurface,
+                                  ),
+                                ),
+                              ),
+                              if (note.trim().isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: cs.surfaceContainerHighest
+                                        .withValues(alpha: 0.6),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    note,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1.4,
+                                      color: cs.onSurface,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   );
                 }),
+                const SizedBox(height: 8),
               ],
             );
           },
@@ -360,28 +479,50 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 25),
-            const SizedBox(height: 12),
-            Text(
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: cs.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 22, color: cs.primary),
+          ),
+          const SizedBox(height: 14),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
               value,
-              style: const TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: cs.onSurface,
               ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              color: cs.onSurfaceVariant,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -396,18 +537,23 @@ class _IntensityChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     if (values.isEmpty) {
-      return const Center(
-        child: Text('No intensity data available.'),
+      return Center(
+        child: Text(
+          'No intensity data available.',
+          style: TextStyle(color: cs.onSurfaceVariant),
+        ),
       );
     }
 
     return CustomPaint(
       painter: _IntensityChartPainter(
         values: values,
-        lineColor: Theme.of(context).colorScheme.primary,
-        gridColor: Theme.of(context).dividerColor,
-        textColor: Theme.of(context).colorScheme.onSurface,
+        lineColor: cs.primary,
+        gridColor: cs.outlineVariant,
+        textColor: cs.onSurfaceVariant,
       ),
       child: const SizedBox.expand(),
     );
@@ -469,14 +615,14 @@ class _IntensityChartPainter extends CustomPainter {
         text: '$i',
         style: TextStyle(
           color: textColor,
-          fontSize: 10,
+          fontSize: 11,
         ),
       );
 
       textPainter.layout();
       textPainter.paint(
         canvas,
-        Offset(0, y - textPainter.height / 2),
+        Offset(4, y - textPainter.height / 2),
       );
     }
 
@@ -500,18 +646,47 @@ class _IntensityChartPainter extends CustomPainter {
         path.lineTo(point.dx, point.dy);
       }
 
+      // Soft fill under the line.
+      final area = Path.from(path)
+        ..lineTo(points.last.dx, top + chartHeight)
+        ..lineTo(points.first.dx, top + chartHeight)
+        ..close();
+
+      canvas.drawPath(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              lineColor.withValues(alpha: 0.22),
+              lineColor.withValues(alpha: 0.02),
+            ],
+          ).createShader(Rect.fromLTWH(left, top, chartWidth, chartHeight)),
+      );
+
       canvas.drawPath(path, linePaint);
     }
 
-    for (final point in points) {
-      canvas.drawCircle(point, 4, pointPaint);
+    for (int i = 0; i < points.length; i++) {
+      final isLatest = i == points.length - 1;
+
+      if (isLatest) {
+        canvas.drawCircle(
+          points[i],
+          9,
+          Paint()..color = lineColor.withValues(alpha: 0.2),
+        );
+      }
+
+      canvas.drawCircle(points[i], isLatest ? 5.5 : 4, pointPaint);
     }
 
     textPainter.text = TextSpan(
       text: 'Oldest',
       style: TextStyle(
         color: textColor,
-        fontSize: 10,
+        fontSize: 11,
       ),
     );
     textPainter.layout();
@@ -524,7 +699,7 @@ class _IntensityChartPainter extends CustomPainter {
       text: 'Newest',
       style: TextStyle(
         color: textColor,
-        fontSize: 10,
+        fontSize: 11,
       ),
     );
     textPainter.layout();
