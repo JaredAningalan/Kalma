@@ -34,7 +34,7 @@ const Map<KPage, OrbMode> pageMode = {
   KPage.sandali: OrbMode.calm,
   KPage.linawin: OrbMode.clear,
   KPage.kasama: OrbMode.connect,
-  KPage.chat: OrbMode.speak,
+  KPage.chat: OrbMode.idle,
   KPage.silentMode: OrbMode.silent,
   KPage.safety: OrbMode.crisis,
   KPage.profile: OrbMode.idle,
