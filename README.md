@@ -123,10 +123,13 @@ Kalma's bottom bar has four places, each with one clear purpose.
 **The orb** is Kalma's face. Instead of a plain screen, you get a calm presence whose shape and color change with what you are doing, so you always know what Kalma is up to.
 
 - 🟢 **Ready**: a steady teal sphere, "Kalma is ready when you are"
-- 👂 **Listening**: ripples while Kalma hears your voice
+- 👂 **Listening**: a soft, shifting shape with ripples while Kalma hears your voice
+- 🟣 **Preparing**: a lavender star shape while Kalma gets ready to reply
+- 💬 **Responding**: a gently scalloped teal shape while Kalma shares a reply
 - 🌸 **Breathing**: a soft flower that opens and closes with each breath
 - 🟠 **Reflecting**: warm, overlapping circles while you sort your thoughts
-- 🤝 **Connecting**: two shapes drawing together as you reach out to someone
+- 🌲 **Quiet Time**: a calm, hollow ring for silent mode with forest ambience
+- 💜 **Safety Support**: a still lavender sphere on the support screen, with emergency help one tap away
 
 </td>
 </tr>
