@@ -141,7 +141,6 @@ Kalma's bottom bar has four places, each with one clear purpose.
 
 <img src="docs/divider.svg" width="100%" alt="">
 
-# 📸 A Peek at the App
 
 # 📸 A Peek at the App
 
