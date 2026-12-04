@@ -143,33 +143,34 @@ Kalma's bottom bar has four places, each with one clear purpose.
 
 # 📸 A Peek at the App
 
+# 📸 A Peek at the App
+
 <table>
 <tr>
-<td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home" width="100%"><br><sub><b>Home</b><br>the orb, quick starts, and wellness tools</sub></td>
-<td align="center" width="33%"><img src="docs/screenshots/mood.png" alt="Daily mood check-in" width="100%"><br><sub><b>Daily mood check-in</b><br>nine moods and an intensity scale</sub></td>
-<td align="center" width="33%"><img src="docs/screenshots/voice.png" alt="Voice conversation" width="100%"><br><sub><b>Voice conversation</b><br>Kalma listens, with a person one tap away</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/welcome.png" alt="Welcome screen" width="100%"><br><sub><b>Welcome</b><br>a gentle space to pause, breathe, and begin again</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/login.png" alt="Log in" width="100%"><br><sub><b>Log in</b><br>email or Google, with a link back to welcome</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home" width="100%"><br><sub><b>Home</b><br>the orb, talk or chat, and "I need a person now"</sub></td>
 </tr>
 </table>
 
 <details open>
-<summary><b>⏸️ Sandali: breathing & grounding</b></summary>
+<summary><b>🏠 Home & daily check-in</b></summary>
 <br>
 <table>
 <tr>
-<td align="center" width="50%"><img src="docs/screenshots/breathing.png" alt="Guided breathing" width="320"><br><sub><b>Guided breathing</b><br>follow the flower for two minutes</sub></td>
-<td align="center" width="50%"><img src="docs/screenshots/grounding.png" alt="5-4-3-2-1 grounding" width="320"><br><sub><b>5-4-3-2-1 grounding</b><br>bring attention back to the present</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/home-actions.png" alt="Quick starts and mood check-in prompt" width="320"><br><sub><b>What would help right now?</b><br>calm down, organize thoughts, journal, check in</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/mood.png" alt="Daily mood check-in" width="320"><br><sub><b>Daily mood check-in</b><br>nine moods and a 1 to 5 intensity slider</sub></td>
 </tr>
 </table>
 </details>
 
 <details open>
-<summary><b>✍️ Linawin: thoughts, journal & insights</b></summary>
+<summary><b>✍️ Linawin: thoughts & journal</b></summary>
 <br>
 <table>
 <tr>
-<td align="center" width="33%"><img src="docs/screenshots/linawin.png" alt="Organize my thoughts" width="100%"><br><sub><b>Organize my thoughts</b><br>talk or type in Tagalog, English, or Taglish</sub></td>
-<td align="center" width="33%"><img src="docs/screenshots/journal.png" alt="Thought journal" width="100%"><br><sub><b>Thought journal</b><br>your personal space</sub></td>
-<td align="center" width="33%"><img src="docs/screenshots/insights.png" alt="Mood history and insights" width="100%"><br><sub><b>Mood history & insights</b><br>patterns appear after your first check-in</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/linawin.png" alt="Organize my thoughts" width="320"><br><sub><b>Organize my thoughts</b><br>talk or type in Tagalog, English, or Taglish</sub></td>
+<td align="center" width="50%"><img src="docs/screenshots/journal.png" alt="Thought journal" width="320"><br><sub><b>Thought journal</b><br>your personal space</sub></td>
 </tr>
 </table>
 </details>
@@ -180,13 +181,23 @@ Kalma's bottom bar has four places, each with one clear purpose.
 <table>
 <tr>
 <td align="center" width="33%"><img src="docs/screenshots/kasama.png" alt="Trusted people" width="100%"><br><sub><b>Kasama</b><br>you do not have to carry it alone</sub></td>
-<td align="center" width="33%"><img src="docs/screenshots/settings.png" alt="Account settings" width="100%"><br><sub><b>Account</b><br>profile, password, Google link</sub></td>
-<td align="center" width="33%"><img src="docs/screenshots/settings-2.png" alt="Preferences and support" width="100%"><br><sub><b>Preferences & support</b><br>reminders, memory, dark mode, privacy</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/settings.png" alt="Profile and preferences" width="100%"><br><sub><b>Profile & preferences</b><br>reminders, memory, dark mode, account</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/settings-2.png" alt="Support and account actions" width="100%"><br><sub><b>Support & account</b><br>help, test microphone, privacy policy</sub></td>
 </tr>
 </table>
 </details>
 
-<img src="docs/divider.svg" width="100%" alt="">
+<details open>
+<summary><b>🆘 Safety Support</b></summary>
+<br>
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/screenshots/support.png" alt="Safety support and emergency call" width="100%"><br><sub><b>You deserve support</b><br>emergency call and trusted people</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/support-contacts.png" alt="NCMH crisis hotline" width="100%"><br><sub><b>Professional crisis support</b><br>NCMH hotline, one tap to call</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/support-steps.png" alt="Immediate safety steps" width="100%"><br><sub><b>Immediate safety steps</b><br>four simple things to try right now</sub></td>
+</tr>
+</table>
+</details>
 
 # 🎨 Design & Usability
 
