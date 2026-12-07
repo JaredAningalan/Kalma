@@ -1,0 +1,103 @@
+{
+  "source": "Open Source Psychometrics Project (2019), DASS-42 responses, collected 2017-2019",
+  "caveat": "Self-selected online test-takers; describes people who took the test, not whole populations. Not a diagnosis.",
+  "responses_raw": 39775,
+  "responses_clean": 34270,
+  "asean_share": 0.629,
+  "asean_n": 21540,
+  "philippines_n": 649,
+  "share_age_13_24": 0.726,
+  "share_on_phone": 0.74,
+  "severe_or_worse": {
+    "Depression": 0.499,
+    "Anxiety": 0.502,
+    "Stress": 0.353
+  },
+  "severe_or_worse_asean_13_24": {
+    "Depression": 0.496,
+    "Anxiety": 0.561,
+    "Stress": 0.364
+  },
+  "severe_or_worse_philippines": {
+    "Depression": 0.579,
+    "Anxiety": 0.633,
+    "Stress": 0.396
+  },
+  "severe_or_worse_by_age": {
+    "Depression": {
+      "13–17": 0.621,
+      "18–24": 0.497,
+      "25–34": 0.441,
+      "35+": 0.39
+    },
+    "Anxiety": {
+      "13–17": 0.649,
+      "18–24": 0.525,
+      "25–34": 0.406,
+      "35+": 0.26
+    },
+    "Stress": {
+      "13–17": 0.468,
+      "18–24": 0.35,
+      "25–34": 0.302,
+      "35+": 0.246
+    }
+  },
+  "most_common_experiences_asean_13_24": [
+    {
+      "item": "I found myself getting upset rather easily.",
+      "scale": "Stress",
+      "share": 0.639
+    },
+    {
+      "item": "I was worried about situations in which I might panic and make a fool of myself.",
+      "scale": "Anxiety",
+      "share": 0.588
+    },
+    {
+      "item": "I found myself in situations that made me so anxious I was most relieved when they ended.",
+      "scale": "Anxiety",
+      "share": 0.585
+    },
+    {
+      "item": "I felt sad and depressed.",
+      "scale": "Depression",
+      "share": 0.573
+    },
+    {
+      "item": "I felt I wasn't worth much as a person.",
+      "scale": "Depression",
+      "share": 0.567
+    },
+    {
+      "item": "I found it hard to calm down after something upset me.",
+      "scale": "Stress",
+      "share": 0.557
+    },
+    {
+      "item": "I found myself getting upset by quite trivial things.",
+      "scale": "Stress",
+      "share": 0.55
+    },
+    {
+      "item": "I felt I was pretty worthless.",
+      "scale": "Depression",
+      "share": 0.549
+    },
+    {
+      "item": "I found myself getting impatient when I was delayed in any way (eg, elevators, traffic lights, being kept waiting).",
+      "scale": "Stress",
+      "share": 0.521
+    },
+    {
+      "item": "I felt down-hearted and blue.",
+      "scale": "Depression",
+      "share": 0.52
+    }
+  ],
+  "cronbach_alpha": {
+    "Depression": 0.955,
+    "Anxiety": 0.911,
+    "Stress": 0.926
+  }
+}
