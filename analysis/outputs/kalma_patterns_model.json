@@ -1,0 +1,220 @@
+{
+  "name": "kalma_experience_patterns",
+  "version": 1,
+  "source": "DASS-42 responses, Open Source Psychometrics Project (2019); K-means (k=5) + multinomial logistic regression",
+  "note": "Describes common patterns of experiences. Not a diagnosis.",
+  "cards": [
+    {
+      "id": "Q34",
+      "label": "Felt worthless",
+      "dass_item": "I felt I was pretty worthless.",
+      "scale": "Depression"
+    },
+    {
+      "id": "Q7",
+      "label": "Felt shaky",
+      "dass_item": "I had a feeling of shakiness (eg, legs going to give way).",
+      "scale": "Anxiety"
+    },
+    {
+      "id": "Q1",
+      "label": "Got upset over small things",
+      "dass_item": "I found myself getting upset by quite trivial things.",
+      "scale": "Stress"
+    },
+    {
+      "id": "Q28",
+      "label": "Close to panic",
+      "dass_item": "I felt I was close to panic.",
+      "scale": "Anxiety"
+    },
+    {
+      "id": "Q13",
+      "label": "Felt sad and down",
+      "dass_item": "I felt sad and depressed.",
+      "scale": "Depression"
+    },
+    {
+      "id": "Q10",
+      "label": "Nothing to look forward to",
+      "dass_item": "I felt that I had nothing to look forward to.",
+      "scale": "Depression"
+    },
+    {
+      "id": "Q31",
+      "label": "Couldn't get excited about anything",
+      "dass_item": "I was unable to become enthusiastic about anything.",
+      "scale": "Depression"
+    },
+    {
+      "id": "Q12",
+      "label": "Felt restless and on edge",
+      "dass_item": "I felt that I was using a lot of nervous energy.",
+      "scale": "Stress"
+    },
+    {
+      "id": "Q4",
+      "label": "Hard to breathe",
+      "dass_item": "I experienced breathing difficulty (eg, excessively rapid breathing, breathlessness in the absence of physical exertion).",
+      "scale": "Anxiety"
+    },
+    {
+      "id": "Q29",
+      "label": "Hard to calm down",
+      "dass_item": "I found it hard to calm down after something upset me.",
+      "scale": "Stress"
+    }
+  ],
+  "safety_cards": [
+    {
+      "id": "Q21",
+      "label": "Felt life wasn't worth it",
+      "dass_item": "I felt that life wasn't worthwhile."
+    },
+    {
+      "id": "Q38",
+      "label": "Felt life was meaningless",
+      "dass_item": "I felt that life was meaningless."
+    }
+  ],
+  "patterns": [
+    "Low & stressed",
+    "Low self-worth",
+    "Mostly okay",
+    "Overwhelmed",
+    "Stressed & on edge"
+  ],
+  "intercepts": [
+    -3.242654,
+    2.991975,
+    8.07413,
+    -11.490122,
+    3.666671
+  ],
+  "weights": [
+    [
+      1.425773,
+      -0.254815,
+      0.980999,
+      0.344875,
+      1.27574,
+      1.381911,
+      1.123872,
+      0.504383,
+      -0.208664,
+      0.788887
+    ],
+    [
+      0.471851,
+      -0.824312,
+      -1.100974,
+      -1.048008,
+      0.200722,
+      0.668984,
+      0.174295,
+      -1.137575,
+      -0.831426,
+      -0.989144
+    ],
+    [
+      -2.430074,
+      -1.400325,
+      -1.980946,
+      -1.690019,
+      -2.318226,
+      -2.191292,
+      -2.155752,
+      -1.82053,
+      -1.099564,
+      -1.800904
+    ],
+    [
+      1.677819,
+      2.374563,
+      1.865534,
+      2.170994,
+      1.620012,
+      1.5292,
+      1.831012,
+      2.162088,
+      2.149695,
+      1.772406
+    ],
+    [
+      -1.145369,
+      0.104889,
+      0.235387,
+      0.222158,
+      -0.778248,
+      -1.388803,
+      -0.973427,
+      0.291633,
+      -0.01004,
+      0.228755
+    ]
+  ],
+  "confidence_threshold": 0.65,
+  "heaviness": {
+    "Mostly okay": 0.092,
+    "Stressed & on edge": 0.422,
+    "Low self-worth": 0.379,
+    "Low & stressed": 0.655,
+    "Overwhelmed": 0.857
+  },
+  "share_young_asean": {
+    "Mostly okay": 0.316,
+    "Stressed & on edge": 0.208,
+    "Low self-worth": 0.119,
+    "Low & stressed": 0.18,
+    "Overwhelmed": 0.176
+  },
+  "one_in_young_asean": {
+    "Mostly okay": 3,
+    "Stressed & on edge": 5,
+    "Low self-worth": 8,
+    "Low & stressed": 6,
+    "Overwhelmed": 6
+  },
+  "suggestions": {
+    "Mostly okay": {
+      "message": "Glad things feel steady.",
+      "tools": [
+        "journal_gratitude"
+      ]
+    },
+    "Stressed & on edge": {
+      "message": "Sounds like stress has you on edge.",
+      "tools": [
+        "breathing",
+        "grounding"
+      ]
+    },
+    "Low self-worth": {
+      "message": "You've been hard on yourself lately.",
+      "tools": [
+        "journal",
+        "kasama"
+      ]
+    },
+    "Low & stressed": {
+      "message": "Feeling down and stretched thin.",
+      "tools": [
+        "linawin",
+        "breathing"
+      ]
+    },
+    "Overwhelmed": {
+      "message": "A lot at once right now.",
+      "tools": [
+        "linawin",
+        "silent_mode",
+        "kasama"
+      ]
+    }
+  },
+  "metrics": {
+    "test_accuracy": 0.7625,
+    "test_macro_f1": 0.7371,
+    "test_people": 6854
+  }
+}
