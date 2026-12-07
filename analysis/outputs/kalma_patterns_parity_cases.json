@@ -14,11 +14,10 @@
   ],
   "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   1.2e-05,
-   0.006094,
-   0.981928,
+   0.000555,
+   0.986939,
    0.0,
-   0.011966
+   0.012506
   ]
  },
  {
@@ -36,11 +35,10 @@
   ],
   "expected_pattern": "Overwhelmed",
   "expected_probabilities": [
-   0.028093,
-   0.00011,
+   0.009118,
    0.0,
-   0.971079,
-   0.000718
+   0.98721,
+   0.003671
   ]
  },
  {
@@ -58,11 +56,10 @@
   ],
   "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   0.000497,
-   0.097627,
-   0.863836,
-   0.0,
-   0.03804
+   0.009333,
+   0.941405,
+   1e-05,
+   0.049251
   ]
  },
  {
@@ -80,363 +77,10 @@
   ],
   "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   3.6e-05,
-   0.010358,
-   0.938105,
-   0.0,
-   0.051502
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   1,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.000209,
-   0.013277,
-   0.88732,
-   0.0,
-   0.099194
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   1,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   8.5e-05,
-   0.010777,
-   0.913775,
-   0.0,
-   0.075362
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   1,
-   0,
-   0,
-   0,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.00039,
-   0.067931,
-   0.881568,
-   0.0,
-   0.05011
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   1,
-   0,
-   0,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.000382,
-   0.095425,
-   0.880261,
-   0.0,
-   0.023933
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   1,
-   0,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.000293,
-   0.057791,
-   0.905906,
-   0.0,
-   0.03601
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   1,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.000112,
-   0.011038,
-   0.898357,
-   0.0,
-   0.090493
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   1,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   2.8e-05,
-   0.00777,
-   0.957513,
-   0.0,
-   0.034688
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.000146,
-   0.012627,
-   0.90343,
-   0.0,
-   0.083797
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.000497,
-   0.097627,
-   0.863836,
-   0.0,
-   0.03804
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   1.2e-05,
-   0.006094,
-   0.981928,
-   0.0,
-   0.011966
-  ]
- },
- {
-  "taps": [
-   1,
-   1,
-   0,
-   1,
-   1,
-   1,
-   1,
-   0,
-   1,
-   1
-  ],
-  "expected_pattern": "Overwhelmed",
-  "expected_probabilities": [
-   0.253242,
-   0.041032,
-   1.6e-05,
-   0.688832,
-   0.016878
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   1,
-   0,
-   1,
-   1,
-   1,
-   1,
-   0,
-   1
-  ],
-  "expected_pattern": "Low & stressed",
-  "expected_probabilities": [
-   0.903828,
-   0.046893,
-   1.7e-05,
-   0.034318,
-   0.014944
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   1,
-   0,
-   0,
-   1,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Stressed & on edge",
-  "expected_probabilities": [
-   0.009827,
-   0.081393,
-   0.29816,
-   8.7e-05,
-   0.610533
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   1,
-   0,
-   0,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.000382,
-   0.095425,
-   0.880261,
-   0.0,
-   0.023933
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   1,
-   0,
-   0,
-   0,
-   1,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.000558,
-   0.013686,
-   0.586152,
+   0.001278,
+   0.920991,
    5e-06,
-   0.399599
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   1,
-   0,
-   1,
-   0,
-   1,
-   0,
-   1,
-   1
-  ],
-  "expected_pattern": "Low & stressed",
-  "expected_probabilities": [
-   0.567988,
-   0.166575,
-   0.001627,
-   0.037506,
-   0.226304
+   0.077726
   ]
  },
  {
@@ -444,138 +88,6 @@
    0,
    0,
    1,
-   0,
-   1,
-   0,
-   0,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Stressed & on edge",
-  "expected_probabilities": [
-   0.020731,
-   0.076038,
-   0.181764,
-   5e-05,
-   0.721418
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   1,
-   0,
-   1,
-   1,
-   1,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Low & stressed",
-  "expected_probabilities": [
-   0.771681,
-   0.2068,
-   0.000151,
-   0.005584,
-   0.015784
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   1,
-   0,
-   1,
-   0,
-   0,
-   1,
-   0,
-   1
-  ],
-  "expected_pattern": "Stressed & on edge",
-  "expected_probabilities": [
-   0.289155,
-   0.079098,
-   0.005245,
-   0.004672,
-   0.621829
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   1,
-   0,
-   1,
-   0,
-   1,
-   0,
-   1,
-   1
-  ],
-  "expected_pattern": "Low & stressed",
-  "expected_probabilities": [
-   0.567988,
-   0.166575,
-   0.001627,
-   0.037506,
-   0.226304
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   1,
-   1,
-   0,
-   0,
-   0,
-   1,
-   1,
-   1
-  ],
-  "expected_pattern": "Stressed & on edge",
-  "expected_probabilities": [
-   0.004163,
-   0.001154,
-   0.006962,
-   0.002433,
-   0.985288
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   1,
-   1,
-   1,
-   0,
-   0,
-   1,
-   0,
-   1
-  ],
-  "expected_pattern": "Stressed & on edge",
-  "expected_probabilities": [
-   0.038098,
-   0.006719,
-   0.004269,
-   0.002971,
-   0.947943
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
    0,
    0,
    0,
@@ -586,77 +98,304 @@
   ],
   "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   1.2e-05,
-   0.006094,
-   0.981928,
-   0.0,
-   0.011966
-  ]
- },
- {
-  "taps": [
-   1,
-   1,
-   1,
-   1,
-   1,
-   1,
-   1,
-   1,
-   1,
-   1
-  ],
-  "expected_pattern": "Overwhelmed",
-  "expected_probabilities": [
-   0.028093,
-   0.00011,
-   0.0,
-   0.971079,
-   0.000718
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   1,
-   0,
-   0,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.003659,
-   0.107639,
-   0.620317,
+   0.00804,
+   0.969358,
    4e-06,
-   0.268381
+   0.022598
   ]
  },
  {
   "taps": [
-   1,
+   0,
+   0,
    0,
    1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.002648,
+   0.905869,
+   7e-06,
+   0.091476
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
    1,
-   1,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.001212,
+   0.938397,
+   5e-06,
+   0.060386
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
    1,
    0,
    0,
    0,
    0
   ],
-  "expected_pattern": "Low self-worth",
+  "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   0.436033,
-   0.44391,
-   0.003954,
-   0.003613,
-   0.11249
+   0.003224,
+   0.924956,
+   8e-06,
+   0.071812
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.004413,
+   0.979309,
+   2e-06,
+   0.016275
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.008538,
+   0.959372,
+   5e-06,
+   0.032084
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.00174,
+   0.929858,
+   3e-06,
+   0.068399
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.00201,
+   0.933185,
+   5e-06,
+   0.0648
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.008538,
+   0.959372,
+   5e-06,
+   0.032084
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.000555,
+   0.986939,
+   0.0,
+   0.012506
+  ]
+ },
+ {
+  "taps": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  "expected_pattern": "Overwhelmed",
+  "expected_probabilities": [
+   0.048851,
+   4e-06,
+   0.937389,
+   0.013756
+  ]
+ },
+ {
+  "taps": [
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  "expected_pattern": "Feeling low",
+  "expected_probabilities": [
+   0.772255,
+   0.000387,
+   0.190854,
+   0.036504
+  ]
+ },
+ {
+  "taps": [
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0
+  ],
+  "expected_pattern": "Stressed & on edge",
+  "expected_probabilities": [
+   0.007107,
+   0.247971,
+   0.000602,
+   0.74432
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   1,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  "expected_pattern": "Stressed & on edge",
+  "expected_probabilities": [
+   0.075634,
+   0.457399,
+   0.00131,
+   0.465657
+  ]
+ },
+ {
+  "taps": [
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.004296,
+   0.595259,
+   0.000103,
+   0.400342
   ]
  },
  {
@@ -665,8 +404,8 @@
    0,
    0,
    1,
-   1,
    0,
+   1,
    0,
    1,
    1,
@@ -674,11 +413,136 @@
   ],
   "expected_pattern": "Stressed & on edge",
   "expected_probabilities": [
-   0.150619,
-   0.044027,
-   0.002833,
-   0.065977,
-   0.736545
+   0.188976,
+   0.002922,
+   0.181449,
+   0.626653
+  ]
+ },
+ {
+  "taps": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expected_pattern": "Stressed & on edge",
+  "expected_probabilities": [
+   0.082359,
+   0.257412,
+   0.002682,
+   0.657546
+  ]
+ },
+ {
+  "taps": [
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "expected_pattern": "Overwhelmed",
+  "expected_probabilities": [
+   0.406154,
+   5.3e-05,
+   0.566342,
+   0.027451
+  ]
+ },
+ {
+  "taps": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "expected_pattern": "Overwhelmed",
+  "expected_probabilities": [
+   0.367225,
+   0.000708,
+   0.432939,
+   0.199129
+  ]
+ },
+ {
+  "taps": [
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1
+  ],
+  "expected_pattern": "Feeling low",
+  "expected_probabilities": [
+   0.560631,
+   0.006705,
+   0.12486,
+   0.307804
+  ]
+ },
+ {
+  "taps": [
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0
+  ],
+  "expected_pattern": "Stressed & on edge",
+  "expected_probabilities": [
+   0.004875,
+   0.202823,
+   0.000448,
+   0.791854
+  ]
+ },
+ {
+  "taps": [
+   1,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1
+  ],
+  "expected_pattern": "Stressed & on edge",
+  "expected_probabilities": [
+   0.017485,
+   0.010758,
+   0.02149,
+   0.950267
   ]
  },
  {
@@ -696,121 +560,10 @@
   ],
   "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   1.2e-05,
-   0.006094,
-   0.981928,
+   0.000555,
+   0.986939,
    0.0,
-   0.011966
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   1,
-   1,
-   1,
-   1,
-   1,
-   1,
-   0,
-   1
-  ],
-  "expected_pattern": "Low & stressed",
-  "expected_probabilities": [
-   0.79158,
-   0.0102,
-   2e-06,
-   0.186641,
-   0.011577
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   0,
-   0,
-   1,
-   1,
-   0,
-   1,
-   0,
-   0
-  ],
-  "expected_pattern": "Low self-worth",
-  "expected_probabilities": [
-   0.125063,
-   0.796019,
-   0.016406,
-   0.000362,
-   0.06215
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   1,
-   1,
-   1,
-   0,
-   1,
-   1,
-   0,
-   1
-  ],
-  "expected_pattern": "Low & stressed",
-  "expected_probabilities": [
-   0.683328,
-   0.017962,
-   6.1e-05,
-   0.139051,
-   0.159598
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   1.2e-05,
-   0.006094,
-   0.981928,
-   0.0,
-   0.011966
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   0,
-   0,
-   1,
-   1,
-   1,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Low self-worth",
-  "expected_probabilities": [
-   0.312577,
-   0.671829,
-   0.001184,
-   0.000934,
-   0.013476
+   0.012506
   ]
  },
  {
@@ -828,11 +581,73 @@
   ],
   "expected_pattern": "Overwhelmed",
   "expected_probabilities": [
-   0.028093,
-   0.00011,
+   0.009118,
    0.0,
-   0.971079,
-   0.000718
+   0.98721,
+   0.003671
+  ]
+ },
+ {
+  "taps": [
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.024696,
+   0.748027,
+   0.000102,
+   0.227175
+  ]
+ },
+ {
+  "taps": [
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   1,
+   1
+  ],
+  "expected_pattern": "Overwhelmed",
+  "expected_probabilities": [
+   0.276926,
+   9.1e-05,
+   0.671866,
+   0.051117
+  ]
+ },
+ {
+  "taps": [
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0
+  ],
+  "expected_pattern": "Stressed & on edge",
+  "expected_probabilities": [
+   0.113032,
+   0.002713,
+   0.177166,
+   0.707089
   ]
  },
  {
@@ -850,11 +665,115 @@
   ],
   "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   1.2e-05,
-   0.006094,
-   0.981928,
+   0.000555,
+   0.986939,
    0.0,
-   0.011966
+   0.012506
+  ]
+ },
+ {
+  "taps": [
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   0
+  ],
+  "expected_pattern": "Overwhelmed",
+  "expected_probabilities": [
+   0.275089,
+   0.000447,
+   0.509971,
+   0.214492
+  ]
+ },
+ {
+  "taps": [
+   1,
+   0,
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   0,
+   1
+  ],
+  "expected_pattern": "Feeling low",
+  "expected_probabilities": [
+   0.651037,
+   0.002271,
+   0.192332,
+   0.15436
+  ]
+ },
+ {
+  "taps": [
+   1,
+   1,
+   0,
+   1,
+   0,
+   1,
+   1,
+   1,
+   1,
+   0
+  ],
+  "expected_pattern": "Overwhelmed",
+  "expected_probabilities": [
+   0.253134,
+   0.000757,
+   0.487166,
+   0.258943
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.000555,
+   0.986939,
+   0.0,
+   0.012506
+  ]
+ },
+ {
+  "taps": [
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   0
+  ],
+  "expected_pattern": "Feeling low",
+  "expected_probabilities": [
+   0.952435,
+   0.009849,
+   0.011567,
+   0.026149
   ]
  },
  {
@@ -872,121 +791,10 @@
   ],
   "expected_pattern": "Overwhelmed",
   "expected_probabilities": [
-   0.028093,
-   0.00011,
+   0.009118,
    0.0,
-   0.971079,
-   0.000718
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   1,
-   0,
-   1,
-   1,
-   1,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Low & stressed",
-  "expected_probabilities": [
-   0.771681,
-   0.2068,
-   0.000151,
-   0.005584,
-   0.015784
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   1,
-   1,
-   1,
-   0,
-   1,
-   1,
-   0,
-   1
-  ],
-  "expected_pattern": "Stressed & on edge",
-  "expected_probabilities": [
-   0.233331,
-   0.015921,
-   0.000984,
-   0.036903,
-   0.712861
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   0,
-   1,
-   1,
-   1,
-   1,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Low & stressed",
-  "expected_probabilities": [
-   0.628542,
-   0.335517,
-   0.000311,
-   0.011662,
-   0.023968
-  ]
- },
- {
-  "taps": [
-   1,
-   0,
-   0,
-   0,
-   1,
-   0,
-   1,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Low self-worth",
-  "expected_probabilities": [
-   0.161015,
-   0.705973,
-   0.021738,
-   0.000415,
-   0.110859
-  ]
- },
- {
-  "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   1,
-   0,
-   0,
-   0,
-   1
-  ],
-  "expected_pattern": "Mostly okay",
-  "expected_probabilities": [
-   0.003966,
-   0.167564,
-   0.686417,
-   3e-06,
-   0.142049
+   0.98721,
+   0.003671
   ]
  },
  {
@@ -1004,33 +812,31 @@
   ],
   "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   1.2e-05,
-   0.006094,
-   0.981928,
+   0.000555,
+   0.986939,
    0.0,
-   0.011966
+   0.012506
   ]
  },
  {
   "taps": [
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
-   0,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
    1
   ],
-  "expected_pattern": "Mostly okay",
+  "expected_pattern": "Overwhelmed",
   "expected_probabilities": [
-   0.000146,
-   0.012627,
-   0.90343,
+   0.009118,
    0.0,
-   0.083797
+   0.98721,
+   0.003671
   ]
  },
  {
@@ -1039,64 +845,124 @@
    0,
    1,
    1,
-   1,
-   1,
-   1,
-   1,
    0,
+   1,
+   1,
+   1,
+   1,
    1
   ],
-  "expected_pattern": "Low & stressed",
+  "expected_pattern": "Overwhelmed",
   "expected_probabilities": [
-   0.79158,
-   0.0102,
-   2e-06,
-   0.186641,
-   0.011577
+   0.406154,
+   5.3e-05,
+   0.566342,
+   0.027451
   ]
  },
  {
   "taps": [
    1,
-   0,
-   1,
-   0,
-   1,
    1,
    0,
    1,
    0,
+   1,
+   0,
+   0,
+   1,
    1
   ],
-  "expected_pattern": "Low & stressed",
+  "expected_pattern": "Stressed & on edge",
   "expected_probabilities": [
-   0.776407,
-   0.104113,
-   0.000395,
-   0.014535,
-   0.10455
+   0.016318,
+   0.001618,
+   0.106168,
+   0.875896
+  ]
+ },
+ {
+  "taps": [
+   1,
+   1,
+   1,
+   1,
+   0,
+   1,
+   1,
+   1,
+   0,
+   0
+  ],
+  "expected_pattern": "Feeling low",
+  "expected_probabilities": [
+   0.600256,
+   0.000405,
+   0.355436,
+   0.043903
   ]
  },
  {
   "taps": [
    1,
    0,
+   0,
    1,
    0,
    1,
+   0,
+   1,
+   0,
+   0
+  ],
+  "expected_pattern": "Stressed & on edge",
+  "expected_probabilities": [
+   0.388805,
+   0.076724,
+   0.017212,
+   0.517259
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   1,
+   1,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "expected_pattern": "Stressed & on edge",
+  "expected_probabilities": [
+   0.111048,
+   0.414893,
+   0.001805,
+   0.472254
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
    0,
    0,
    0,
    0,
    0
   ],
-  "expected_pattern": "Low self-worth",
+  "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   0.060631,
-   0.507003,
-   0.149879,
-   7e-05,
-   0.282417
+   0.000555,
+   0.986939,
+   0.0,
+   0.012506
   ]
  },
  {
@@ -1108,17 +974,58 @@
    0,
    0,
    0,
-   1,
    0,
-   1
+   0,
+   0
   ],
   "expected_pattern": "Mostly okay",
   "expected_probabilities": [
-   0.000923,
-   0.015406,
-   0.556777,
-   3e-06,
-   0.426891
+   0.000555,
+   0.986939,
+   0.0,
+   0.012506
+  ]
+ },
+ {
+  "taps": [
+   1,
+   1,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1
+  ],
+  "expected_pattern": "Feeling low",
+  "expected_probabilities": [
+   0.575335,
+   0.000629,
+   0.363115,
+   0.060921
+  ]
+ },
+ {
+  "taps": [
+   1,
+   0,
+   1,
+   1,
+   0,
+   0,
+   1,
+   1,
+   0,
+   1
+  ],
+  "expected_pattern": "Feeling low",
+  "expected_probabilities": [
+   0.900513,
+   0.00243,
+   0.061707,
+   0.035351
   ]
  },
  {
@@ -1126,21 +1033,62 @@
    1,
    0,
    0,
+   1,
+   0,
    0,
    0,
    1,
    0,
+   0
+  ],
+  "expected_pattern": "Stressed & on edge",
+  "expected_probabilities": [
+   0.279365,
+   0.34199,
+   0.002336,
+   0.376309
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0
+  ],
+  "expected_pattern": "Mostly okay",
+  "expected_probabilities": [
+   0.00174,
+   0.929858,
+   3e-06,
+   0.068399
+  ]
+ },
+ {
+  "taps": [
+   0,
+   0,
+   1,
+   0,
+   0,
+   1,
+   1,
    1,
    1,
    1
   ],
-  "expected_pattern": "Stressed & on edge",
+  "expected_pattern": "Feeling low",
   "expected_probabilities": [
-   0.178723,
-   0.302133,
-   0.026258,
-   0.010353,
-   0.482533
+   0.767509,
+   0.009201,
+   0.078577,
+   0.144713
   ]
  }
 ]
