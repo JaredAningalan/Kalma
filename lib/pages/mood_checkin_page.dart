@@ -119,6 +119,7 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
       showToast(context, 'Your mood check-in has been saved.');
       AppRouter.instance.go(KPage.home);
     } catch (e) {
+      debugPrint('Mood save error: $e');
       if (!mounted) return;
 
       showToast(context, 'Unable to save your mood. Please try again.');
