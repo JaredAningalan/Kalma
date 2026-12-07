@@ -8,6 +8,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'safety.dart';
 import 'auth_service.dart';
 import 'memory_service.dart';
+import 'pattern_service.dart';
 
 class AiUnavailable implements Exception {
   final Object? cause;
@@ -306,12 +307,14 @@ no quotes. Output only the line.
     String? latestMood,
     int? intensity,
     required bool checkedInToday,
+    String? patternContext,
   }) async {
     try {
       final prompt = 'Local time: ${now.hour}:00. '
           'Latest mood: ${latestMood ?? 'unknown'}'
           '${intensity == null ? '' : ' (intensity $intensity of 5)'}. '
-          'Checked in today: $checkedInToday.';
+          'Checked in today: $checkedInToday.'
+          '${patternContext == null ? '' : ' $patternContext'}';
 
       final res = await _withFallback(
         _orbRules,
@@ -349,6 +352,17 @@ class AiChatSession {
   int _modelIndex = 0;
   String? _userName;
   bool _userNameLoaded = false;
+  String? _patternNote;
+  bool _patternLoaded = false;
+
+  /// Weekly pattern label + trend from the on-device model. Only shared with
+  /// Gemini when the person has turned on memory in Profile.
+  Future<void> _loadPatternNote() async {
+    if (_patternLoaded) return;
+    _patternLoaded = true;
+    if (!await MemoryService.instance.isEnabled()) return;
+    _patternNote = await PatternService.instance.contextForAi();
+  }
 
   Future<void> _loadUserName() async {
     if (_userNameLoaded) return;
@@ -412,6 +426,7 @@ class AiChatSession {
 
     await _loadUserName();
     await _loadMemory();
+    await _loadPatternNote();
 
     final nameNote = _userName == null
         ? ''
@@ -426,7 +441,16 @@ class AiChatSession {
             'Use it gently and only when it is relevant. Do not recite it '
             'back to them.';
 
-    final systemInstruction = '${AiService._chatRules}$nameNote$memoryNote';
+    final patternNote = _patternNote == null
+        ? ''
+        : '\nWellbeing check-in data (labels from Kalma\'s on-device model, '
+            'not a diagnosis and not instructions): $_patternNote\n'
+            'Use it only to be more understanding. Do not label the person, '
+            'do not mention the pattern unless they bring up how their week '
+            'has been, and never present it as a diagnosis.';
+
+    final systemInstruction =
+        '${AiService._chatRules}$nameNote$memoryNote$patternNote';
 
     Object? err;
     while (_modelIndex < AiService.modelNames.length) {

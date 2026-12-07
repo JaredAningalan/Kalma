@@ -6,6 +6,7 @@ import '../orb/orb_controller.dart';
 import '../orb/orb_modes.dart';
 import '../services/ai_service.dart';
 import '../services/orb_message_service.dart';
+import '../services/pattern_service.dart';
 import '../services/wellness_service.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
@@ -104,11 +105,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _loadAiLine() async {
+    final patternContext = await PatternService.instance.contextForAi();
     final line = await AiService.instance.orbLine(
       now: DateTime.now(),
       latestMood: _mood,
       intensity: _mood == null ? null : _intensity,
       checkedInToday: _checkedInToday,
+      patternContext: patternContext,
     );
 
     if (!mounted || line == null) return;

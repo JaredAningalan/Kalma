@@ -32,21 +32,35 @@ class WellnessService {
 
   // MOOD RECORDS
 
+  /// [extra] holds optional experience-pattern fields from the check-in
+  /// cards (see PatternService): pattern, patternMix, patternConfidence,
+  /// patternHeaviness, patternModelVersion, cards, safetyFlag.
   Future<void> saveMood({
     required String mood,
     required int intensity,
     String note = '',
+    Map<String, dynamic> extra = const {},
   }) async {
     await _moods.add({
       'mood': mood,
       'intensity': intensity,
       'note': note.trim(),
+      ...extra,
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
 
   Stream<QuerySnapshot<Map<String, dynamic>>> moodHistory() {
     return _moods.orderBy('createdAt', descending: true).snapshots();
+  }
+
+  /// Latest mood records as plain maps, newest first.
+  Future<List<Map<String, dynamic>>> recentMoods({int limit = 20}) async {
+    final result = await _moods
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .get();
+    return [for (final d in result.docs) d.data()];
   }
 
   Future<QueryDocumentSnapshot<Map<String, dynamic>>?> latestMood() async {

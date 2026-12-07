@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/pattern_model.dart';
+import '../services/pattern_service.dart';
 import '../services/wellness_service.dart';
 import '../state/app_state.dart';
 import '../theme/palette.dart';
 import '../widgets/common.dart';
+import '../widgets/pattern_result_sheet.dart';
 
 class MoodCheckinPage extends StatefulWidget {
   const MoodCheckinPage({super.key});
@@ -40,6 +43,22 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
   int _intensity = 3;
   bool _saving = false;
 
+  // Experience-pattern cards (optional). Empty + !_noneOfThese = skipped.
+  PatternModel? _model;
+  final Set<String> _tapped = {};
+  bool _noneOfThese = false;
+
+  // A model card that also deserves a gentle pointer to support.
+  static const String _hopelessCardId = 'Q37';
+
+  @override
+  void initState() {
+    super.initState();
+    PatternService.instance.load().then((m) {
+      if (mounted && m != null) setState(() => _model = m);
+    });
+  }
+
   // Motion tokens. Collapse to zero when the OS asks for reduced motion.
   Duration _dur(int ms) => MediaQuery.disableAnimationsOf(context)
       ? Duration.zero
@@ -54,14 +73,48 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
 
+    final model = _model;
+    final answered = _tapped.isNotEmpty || _noneOfThese;
+
+    // Rule 1 (before the model): a safety card always goes to the Safety page.
+    // Which card was tapped is deliberately not stored.
+    final safety = model != null && model.isSafetyTap(_tapped);
+
+    PatternResult? result;
+    final extra = <String, dynamic>{};
+    if (model != null && answered && !safety) {
+      result = model.predict(_tapped);
+      extra.addAll({
+        'pattern': result.pattern,
+        'patternConfidence': double.parse(result.confidence.toStringAsFixed(3)),
+        'patternHeaviness': result.heaviness,
+        'patternModelVersion': model.version,
+        if (!result.confident) 'patternMix': result.runnerUp,
+      });
+    }
+
     try {
       await WellnessService.instance.saveMood(
         mood: _selectedMood!,
         intensity: _intensity,
         note: _noteController.text.trim(),
+        extra: extra,
       );
 
       if (!mounted) return;
+
+      if (safety) {
+        showToast(context, "Saved. You don't have to go through this alone.");
+        AppRouter.instance.go(KPage.safety);
+        return;
+      }
+
+      if (result != null && model != null) {
+        final next = await _showPatternResult(model, result);
+        if (!mounted) return;
+        AppRouter.instance.go(next ?? KPage.home);
+        return;
+      }
 
       showToast(context, 'Your mood check-in has been saved.');
       AppRouter.instance.go(KPage.home);
@@ -343,10 +396,128 @@ class _MoodCheckinPageState extends State<MoodCheckinPage> {
                 children: [
                   _buildIntensitySection(colors),
                   const SizedBox(height: 16),
+                  _buildCardsSection(colors),
+                  const SizedBox(height: 16),
                   _buildNoteSection(colors),
                 ],
               ),
             ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Experience-pattern cards (optional)
+  // ---------------------------------------------------------------------------
+
+  void _toggleCard(String id) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _noneOfThese = false;
+      if (!_tapped.remove(id)) _tapped.add(id);
+    });
+  }
+
+  void _toggleNone() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _noneOfThese = !_noneOfThese;
+      if (_noneOfThese) _tapped.clear();
+    });
+  }
+
+  Widget _chip(
+      KPalette colors, String label, bool selected, VoidCallback onTap) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: !_saving,
+      label: label,
+      excludeSemantics: true,
+      onTap: _saving ? null : onTap,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: _saving ? null : onTap,
+          child: AnimatedContainer(
+            duration: _dur(160),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? colors.soft : colors.sf,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? colors.pr : colors.ln,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected) ...[
+                  Icon(Icons.check_rounded, size: 16, color: colors.pr),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: colors.ink,
+                      fontSize: 14,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCardsSection(KPalette colors) {
+    final model = _model;
+    if (model == null) return const SizedBox.shrink();
+
+    return _sectionCard(
+      colors,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const CardTitle('This past week, did any of these happen often?'),
+          const SizedBox(height: 4),
+          Text(
+            'Optional. Tap any that fit, and Kalma will suggest what might help.',
+            style: TextStyle(
+              color: colors.ink.withValues(alpha: 0.75),
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final c in [...model.cards, ...model.safetyCards])
+                _chip(colors, c.label, _tapped.contains(c.id),
+                    () => _toggleCard(c.id)),
+              _chip(colors, 'None of these', _noneOfThese, _toggleNone),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<KPage?> _showPatternResult(PatternModel model, PatternResult r) {
+    return PatternResultSheet.show(
+      context,
+      model: model,
+      result: r,
+      showSupport:
+          r.pattern == 'Overwhelmed' || _tapped.contains(_hopelessCardId),
     );
   }
 

@@ -1,0 +1,196 @@
+{
+  "name": "kalma_experience_patterns",
+  "version": 2,
+  "source": "DASS-42 responses, Open Source Psychometrics Project (2019); K-means (k=4) + multinomial logistic regression",
+  "note": "Describes common patterns of experiences. Not a diagnosis.",
+  "cards": [
+    {
+      "id": "Q13",
+      "label": "Felt sad and down",
+      "dass_item": "I felt sad and depressed.",
+      "scale": "Depression"
+    },
+    {
+      "id": "Q28",
+      "label": "Close to panic",
+      "dass_item": "I felt I was close to panic.",
+      "scale": "Anxiety"
+    },
+    {
+      "id": "Q10",
+      "label": "Nothing to look forward to",
+      "dass_item": "I felt that I had nothing to look forward to.",
+      "scale": "Depression"
+    },
+    {
+      "id": "Q11",
+      "label": "Got upset easily",
+      "dass_item": "I found myself getting upset rather easily.",
+      "scale": "Stress"
+    },
+    {
+      "id": "Q7",
+      "label": "Felt shaky",
+      "dass_item": "I had a feeling of shakiness (eg, legs going to give way).",
+      "scale": "Anxiety"
+    },
+    {
+      "id": "Q8",
+      "label": "Hard to relax",
+      "dass_item": "I found it difficult to relax.",
+      "scale": "Stress"
+    },
+    {
+      "id": "Q37",
+      "label": "Felt hopeless about the future",
+      "dass_item": "I could see nothing in the future to be hopeful about.",
+      "scale": "Depression"
+    },
+    {
+      "id": "Q34",
+      "label": "Felt worthless",
+      "dass_item": "I felt I was pretty worthless.",
+      "scale": "Depression"
+    },
+    {
+      "id": "Q6",
+      "label": "Over-reacted to things",
+      "dass_item": "I tended to over-react to situations.",
+      "scale": "Stress"
+    },
+    {
+      "id": "Q30",
+      "label": "Worried I'd mess up new things",
+      "dass_item": "I feared that I would be \"thrown\" by some trivial but unfamiliar task.",
+      "scale": "Anxiety"
+    }
+  ],
+  "safety_cards": [
+    {
+      "id": "Q21",
+      "label": "Felt life wasn't worth it",
+      "dass_item": "I felt that life wasn't worthwhile."
+    },
+    {
+      "id": "Q38",
+      "label": "Felt life was meaningless",
+      "dass_item": "I felt that life was meaningless."
+    }
+  ],
+  "patterns": [
+    "Feeling low",
+    "Mostly okay",
+    "Overwhelmed",
+    "Stressed & on edge"
+  ],
+  "intercepts": [
+    -0.724386,
+    6.759786,
+    -8.426791,
+    2.39139
+  ],
+  "weights": [
+    [
+      0.865019,
+      -0.577184,
+      1.151595,
+      -0.131556,
+      -0.522858,
+      0.042763,
+      0.921879,
+      1.061873,
+      -0.174829,
+      -0.186074
+    ],
+    [
+      -2.005376,
+      -1.481052,
+      -1.540325,
+      -1.780627,
+      -1.355536,
+      -1.782358,
+      -1.160111,
+      -1.700572,
+      -1.377803,
+      -1.529608
+    ],
+    [
+      1.727775,
+      1.643151,
+      1.319439,
+      1.617231,
+      1.608946,
+      1.709256,
+      1.127149,
+      1.368782,
+      1.171713,
+      1.544197
+    ],
+    [
+      -0.587419,
+      0.415085,
+      -0.930709,
+      0.294953,
+      0.269448,
+      0.030339,
+      -0.888917,
+      -0.730083,
+      0.380919,
+      0.171485
+    ]
+  ],
+  "confidence_threshold": 0.65,
+  "heaviness": {
+    "Mostly okay": 0.101,
+    "Stressed & on edge": 0.423,
+    "Feeling low": 0.502,
+    "Overwhelmed": 0.811
+  },
+  "share_young_asean": {
+    "Mostly okay": 0.336,
+    "Stressed & on edge": 0.235,
+    "Feeling low": 0.165,
+    "Overwhelmed": 0.264
+  },
+  "one_in_young_asean": {
+    "Mostly okay": 3,
+    "Stressed & on edge": 4,
+    "Feeling low": 6,
+    "Overwhelmed": 4
+  },
+  "suggestions": {
+    "Mostly okay": {
+      "message": "Glad things feel steady.",
+      "tools": [
+        "journal_gratitude"
+      ]
+    },
+    "Stressed & on edge": {
+      "message": "Sounds like stress has you on edge.",
+      "tools": [
+        "breathing",
+        "grounding"
+      ]
+    },
+    "Feeling low": {
+      "message": "You've been feeling low and hard on yourself.",
+      "tools": [
+        "journal",
+        "kasama"
+      ]
+    },
+    "Overwhelmed": {
+      "message": "A lot at once right now.",
+      "tools": [
+        "linawin",
+        "silent_mode",
+        "kasama"
+      ]
+    }
+  },
+  "metrics": {
+    "test_accuracy": 0.7979,
+    "test_macro_f1": 0.7786,
+    "test_people": 6854
+  }
+}

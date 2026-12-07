@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../services/pattern_model.dart';
+import '../services/pattern_service.dart';
 import '../services/wellness_service.dart';
 import '../state/app_state.dart';
 
@@ -84,6 +86,101 @@ class MoodHistoryPage extends StatelessWidget {
       ),
       child: child,
     );
+  }
+
+  /// Weekly experience patterns + trend (rule: compare recent vs earlier
+  /// heaviness). Hidden until the person has used the check-in cards.
+  List<Widget> _patternSection(
+    BuildContext context,
+    List<Map<String, dynamic>> patterns,
+  ) {
+    if (patterns.isEmpty) return const [];
+
+    final cs = Theme.of(context).colorScheme;
+    final trend = PatternService.trendOf(patterns);
+    final icon = switch (trend) {
+      PatternTrend.lighter => Icons.trending_down_rounded,
+      PatternTrend.heavier => Icons.trending_up_rounded,
+      PatternTrend.steady => Icons.trending_flat_rounded,
+      null => Icons.hourglass_empty_rounded,
+    };
+
+    final counts = <String, int>{};
+    for (final r in patterns) {
+      final name = r['pattern'] as String;
+      counts[name] = (counts[name] ?? 0) + 1;
+    }
+    final latest = patterns.first;
+
+    return [
+      const SizedBox(height: 28),
+      _sectionTitle(context, 'Your weekly patterns'),
+      const SizedBox(height: 6),
+      Text(
+        'From the cards you tapped during check-ins.',
+        style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
+      ),
+      const SizedBox(height: 12),
+      _surface(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: cs.primary, size: 28),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        PatternService.trendLabel(trend),
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Latest: ${latest['pattern']}',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final e in counts.entries)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: cs.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${e.key} × ${e.value}',
+                      style: TextStyle(fontSize: 13, color: cs.onSurface),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ];
   }
 
   Widget _sectionTitle(BuildContext context, String text) {
@@ -274,6 +371,12 @@ class MoodHistoryPage extends StatelessWidget {
                     ],
                   ),
                 ),
+                ..._patternSection(
+                  context,
+                  PatternService.patternRecords(
+                    records.map((r) => r.data()),
+                  ),
+                ),
                 const SizedBox(height: 28),
                 _sectionTitle(context, 'Mood frequency'),
                 const SizedBox(height: 12),
@@ -429,6 +532,20 @@ class MoodHistoryPage extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (data['pattern'] is String) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  data['patternMix'] is String
+                                      ? 'Week pattern: between '
+                                          '${data['pattern']} and ${data['patternMix']}'
+                                      : 'Week pattern: ${data['pattern']}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: cs.primary,
+                                  ),
+                                ),
+                              ],
                               if (note.trim().isNotEmpty) ...[
                                 const SizedBox(height: 10),
                                 Container(
