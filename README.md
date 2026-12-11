@@ -72,7 +72,7 @@ It speaks the way you do. You can talk or type in **Tagalog, English, or Taglish
 
 ### 🌍 Why it matters
 
-Kalma supports **Sustainable Development Goal 3: Good Health and Well-Being** (Target 3.4) by encouraging emotional awareness, self-care habits, and connection to support. It also contributes to **SDG 9** through its use of mobile technology and AI, and to **SDG 10** by making support easier to reach through voice input and the languages people actually speak at home.
+Kalma supports **Sustainable Development Goal 3: Good Health and Well-Being** by encouraging emotional awareness, self-care habits, and connection to support. It also contributes to **SDG 9** through its use of mobile technology and AI, and to **SDG 10** by making support easier to reach through voice input and the languages people actually speak at home.
 
 <img src="docs/divider.svg" width="100%" alt="">
 
@@ -505,7 +505,7 @@ From first sketch to first deep breath, meet the people behind Kalma.
 <a href="https://github.com/Aiahtots"><img src="docs/team/aiahtots.jpg" width="100" alt="Aiahtots"></a><br>
 <b>John Christian N. De Castro</b><br>
 <a href="https://github.com/Aiahtots">@Aiahtots</a><br>
-<sub>📝 README &amp; Frontend</sub>
+<sub>📝 README </sub>
 </td>
 <td align="center" width="20%">
 <a href="https://github.com/Artemissssssss"><img src="docs/team/matthew.jpg" width="100" alt="Matthew Louis G. Labrador"></a><br>
@@ -515,9 +515,9 @@ From first sketch to first deep breath, meet the people behind Kalma.
 </td>
 <td align="center" width="20%">
 <a href="https://github.com/JaredAningalan"><img src="docs/team/jared.jpg" width="100" alt="Redja"></a><br>
-<b>Jared Aningalan (Redja)</b><br>
+<b>Jared Aningalan</b><br>
 <a href="https://github.com/JaredAningalan">@JaredAningalan</a><br>
-<sub>⚙️ Backend Developer</sub>
+<sub>⚙️ Backend Developer &amp; Frontend</sub>
 </td>
 <td align="center" width="20%">
 <a href="https://github.com/JamesMendozaRiniya"><img src="docs/team/james.jpg" width="100" alt="James Gabriel Mendoza"></a><br>
