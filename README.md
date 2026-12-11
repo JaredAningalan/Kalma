@@ -27,7 +27,7 @@
 
 <br>
 
-[About](#-about-kalma) &nbsp;·&nbsp; [Features](#-features) &nbsp;·&nbsp; [Meet the Orb](#-meet-the-orb) &nbsp;·&nbsp; [Screenshots](#-a-peek-at-the-app) &nbsp;·&nbsp; [Run it](#-run-it-locally) &nbsp;·&nbsp; [Team](#-the-team)
+[About](#-about-kalma) &nbsp;·&nbsp; [Download](#-download-kalma) &nbsp;·&nbsp; [Features](#-features) &nbsp;·&nbsp; [Meet the Orb](#-meet-the-orb) &nbsp;·&nbsp; [Screenshots](#-a-peek-at-the-app) &nbsp;·&nbsp; [Run it](#-run-it-locally) &nbsp;·&nbsp; [Team](#-the-team)
 
 </div>
 
@@ -74,7 +74,31 @@ It speaks the way you do. You can talk or type in **Tagalog, English, or Taglish
 
 Kalma supports **Sustainable Development Goal 3: Good Health and Well-Being** by encouraging emotional awareness, self-care habits, and connection to support. It also contributes to **SDG 9** through its use of mobile technology and AI, and to **SDG 10** by making support easier to reach through voice input and the languages people actually speak at home.
 
-<img src="docs/divider.svg" width="100%" alt="">
+# 📱 Download KALMA
+
+Ready to take a moment for yourself? Get KALMA on your Android device.
+
+<p align="center">
+  <a href="https://github.com/JaredAningalan/Kalma/releases/download/v1.0.0/app-release.apk">
+    <img src="https://img.shields.io/badge/Download-KALMA_v1.0.0-14503f?style=for-the-badge&logo=android&logoColor=white" alt="Download KALMA APK">
+  </a>
+  <br><br>
+  **Android APK · Version 1.0.0 · 69.9 MB**
+</p>
+
+### 📲 How to install
+
+1. Tap the **Download KALMA** button above on your Android device.
+2. Wait for the APK file to finish downloading.
+3. Open the downloaded file.
+4. If prompted, allow your browser or file manager to install apps.
+5. Follow the installation prompts and open KALMA.
+
+> **🧪 Early Testing Release:** KALMA v1.0.0 is an initial testing version. Some features may still be improved as we gather feedback.
+
+<p align="center">
+  <sub>Currently available for Android devices.</sub>
+</p>
 
 # ✨ Features
 
