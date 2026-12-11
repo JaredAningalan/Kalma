@@ -122,6 +122,8 @@ Kalma's bottom bar has four places, each with one clear purpose.
 
 **The orb** is Kalma's face. Instead of a plain screen, you get a calm presence whose shape and color change with what you are doing, so you always know what Kalma is up to.
 
+> **Visual Asset Credits:** The orb avatar and background illustrations were created using AI-assisted image generation for KALMA's visual identity.
+
 - 🟢 **Ready**: a steady teal sphere, "Kalma is ready when you are"
 - 👂 **Listening**: a soft, shifting shape with ripples while Kalma hears your voice
 - 🟣 **Preparing**: a lavender star shape while Kalma gets ready to reply
